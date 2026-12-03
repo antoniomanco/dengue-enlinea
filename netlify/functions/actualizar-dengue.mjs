@@ -4,7 +4,7 @@ import { getStore } from '@netlify/blobs';
 import crypto from 'node:crypto';
 import parserMod from '../../parser.js';
 
-const { parseSalaDengue, resumir } = parserMod;
+const { parseSalaDengue, resumir, fechaClave, compactarAnterior } = parserMod;
 const URL_FUENTE = 'https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html';
 
 export default async () => {
@@ -41,8 +41,15 @@ export default async () => {
 
     datos.fuente_actualizada = nuevo.last_modified;
     const fecha = (datos.corte.fecha || '').split('-').reverse().join('-') || ahora.slice(0, 10);
+    // Cifras de la actualización anterior: el último corte guardado con fecha distinta a la actual
+    const resumen = resumir(datos);
+    try {
+      const { blobs } = await store.list({ prefix: 'historico/' });
+      const previas = blobs.map((b) => b.key.replace('historico/', '')).filter((k) => k < fecha).sort();
+      if (previas.length) resumen.anterior = compactarAnterior(await store.get('historico/' + previas[previas.length - 1], { type: 'json' }));
+    } catch (e) { console.error('Sin anterior:', e.message); }
     await store.setJSON('dengue', datos);
-    await store.setJSON('dengue-resumen', resumir(datos));
+    await store.setJSON('dengue-resumen', resumen);
     await store.setJSON(`historico/${fecha}`, datos);
     await store.setJSON('estado', { ...nuevo, ultima_actualizacion: ahora, corte: datos.corte, resultado: 'datos nuevos' });
     console.log('Datos nuevos', datos.corte, datos.nacional.resumen.casos_totales);

@@ -192,5 +192,36 @@ function resumir(d) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseSalaDengue, resumir };
+/** "03-12-2026" -> "2026-12-03" (clave del histórico) */
+function fechaClave(fecha) {
+  const p = String(fecha || '').split('-');
+  return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : '';
+}
+
+/**
+ * Versión mínima de un corte anterior, para mostrar "cifra de la anterior actualización".
+ * Recibe los datos completos (dengue.json / histórico) o el resumen.
+ */
+function compactarAnterior(d) {
+  if (!d || !d.nacional) return null;
+  const r = d.distritos ? d : resumir(d);
+  const campos = (x) => {
+    const s = (x && x.resumen) || {};
+    return {
+      casos_totales: s.casos_totales, casos_confirmados: s.casos_confirmados, casos_probables: s.casos_probables,
+      fallecidos_por_dengue: s.fallecidos_por_dengue, fallecidos_en_investigacion: s.fallecidos_en_investigacion,
+    };
+  };
+  const mapa = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, campos(v)]));
+  return {
+    corte: r.corte,
+    nacional: campos(r.nacional),
+    departamentos: mapa(r.departamentos),
+    diris: mapa(r.diris),
+    // distrito -> [casos, incidencia, fallecidos]
+    distritos: Object.fromEntries((r.distritos || []).map((f) => [f[0] + '|' + f[1] + '|' + f[2], [f[3], f[4], f[5]]])),
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { parseSalaDengue, resumir, fechaClave, compactarAnterior };
 if (typeof window !== 'undefined') window.parseSalaDengue = parseSalaDengue;

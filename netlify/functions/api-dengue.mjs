@@ -8,6 +8,9 @@
 //   /api/dengue/historico             lista de fechas
 //   /api/dengue/historico/2026-12-01
 import { getStore } from '@netlify/blobs';
+import parserMod from '../../parser.js';
+
+const { fechaClave, compactarAnterior } = parserMod;
 
 const CORS = process.env.CORS_ORIGIN || '*'; // en Netlify: Site settings > Environment variables
 
@@ -34,7 +37,16 @@ export default async (req) => {
   }
   if (p === '/api/dengue/resumen') {
     const r = await store.get('dengue-resumen', { type: 'json' });
-    return r ? json(200, r) : json(503, { error: 'Datos aún no disponibles' }, 0);
+    if (!r) return json(503, { error: 'Datos aún no disponibles' }, 0);
+    if (r.anterior === undefined) {
+      // Resúmenes guardados antes de esta mejora: se completa una vez con el histórico
+      const actual = fechaClave(r.corte && r.corte.fecha);
+      const { blobs } = await store.list({ prefix: 'historico/' });
+      const previas = blobs.map((b) => b.key.replace('historico/', '')).filter((k) => k < actual).sort();
+      r.anterior = previas.length ? compactarAnterior(await store.get('historico/' + previas[previas.length - 1], { type: 'json' })) : null;
+      if (r.anterior) await store.setJSON('dengue-resumen', r);
+    }
+    return json(200, r);
   }
   if (p === '/api/dengue/historico') {
     const { blobs } = await store.list({ prefix: 'historico/' });
