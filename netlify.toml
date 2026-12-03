@@ -1,0 +1,8 @@
+# Configuración para Netlify (EnLínea.pe)
+[build]
+  publish = "."            # index.html está en la raíz del repositorio
+  command = "npm install"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["parser.js"]

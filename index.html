@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dengue en el Perú | EnLínea.pe</title>
+<style>
+  .viz-root{
+    color-scheme:light;
+    --surface-0:#f3f5f9; --surface-1:#ffffff; --border:#dde3ee;
+    --text-primary:#191919; --text-secondary:#5c5c5c; --grid:#e6e6e3;
+    --accent:#b3261e; --focus:#1f5fbf; --rojo:#0062e8; --rojo-osc:#0b1220; --rojo-suave:#eaf2ff; --titulo:#0b1220;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600; --series-5:#ee7fac;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])) .viz-root{
+      color-scheme:dark;
+      --surface-0:#0b0f17; --surface-1:#141a25; --border:#283245;
+      --text-primary:#efefef; --text-secondary:#a6a6a6; --grid:#2c2c2c;
+      --accent:#ff8a80; --focus:#8ab4ff; --rojo:#4d94ff; --rojo-osc:#05080f; --rojo-suave:#0f1d33; --titulo:#e8eefc;
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05; --series-5:#e24d8b;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:1rem;line-height:1.5}
+  .viz-root{background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:0 0 3rem}
+  .barra-logos{background:#fff;border-bottom:1px solid #e3e7ef}
+  .barra-logos .wrap{padding-top:.85rem;padding-bottom:.85rem}
+  .banda{background:#0b1220;color:#fff;padding:2rem 0 4.5rem;border-bottom:4px solid #0062e8}
+  .banda .sub{max-width:60ch}
+  .inicio{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem;margin-top:-3.25rem;position:relative}
+  .inicio>.card{margin-top:0;box-shadow:0 10px 30px rgba(11,18,32,.12)}
+  .cifras .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cifras .kpi.destacado{grid-column:1/-1}
+  .cifras .controles select{min-width:0;width:100%}
+  .cifras .controles>div{width:100%}
+  h2{letter-spacing:-.01em}
+  .busqueda h2,.cifras h2{font-size:1.3rem}
+  @media(max-width:820px){.inicio{grid-template-columns:minmax(0,1fr)}}
+  .banda h1{color:#fff}
+  .banda .sub{color:rgba(255,255,255,.92)}
+  .banda .meta{color:rgba(255,255,255,.9);margin-bottom:0}
+  .banda .meta strong{color:#fff}
+  .banda .estado::before{color:#3ddc84}
+  .banda .estado[data-estado="error"]::before{color:#ffd0d6}
+  .banda :focus-visible{outline-color:#fff}
+  main.wrap{padding-top:.25rem}
+  h2{color:var(--titulo)}
+  .wrap{max-width:1040px;margin:0 auto;padding-left:1rem;padding-right:1rem}
+  h1{font-size:clamp(1.5rem,3.5vw,2.1rem);line-height:1.2;margin:0 0 .4rem}
+  h2{font-size:1.2rem;margin:0 0 .25rem}
+  p{margin:.25rem 0}
+  .sub{color:var(--text-secondary);max-width:65ch}
+  .meta{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin:1rem 0;font-size:.9rem;color:var(--text-secondary)}
+  .meta strong{color:var(--text-primary)}
+  .estado::before{content:"●";margin-right:.35rem;color:#1b8a3a}
+  .estado[data-estado="error"]::before{color:var(--accent)}
+  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-top:1rem}
+  .controles{display:flex;flex-wrap:wrap;align-items:end;gap:1rem}
+  label{font-weight:600;display:block;margin-bottom:.25rem}
+  select{font:inherit;padding:.55rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);min-width:16rem}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin:1rem 0 0;padding:0}
+  .kpi{border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;margin:0}
+  .kpi dt{font-size:.85rem;color:var(--text-secondary)}
+  .kpi dd{margin:0;font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi.destacado dd{font-size:2rem}
+  .kpi.destacado{background:var(--rojo-suave);border-color:var(--border)}
+  .leyenda{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:.75rem 0;padding:0;border:0}
+  .leyenda legend{font-weight:600;margin-bottom:.25rem;padding:0}
+  .leyenda label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;cursor:pointer;margin:0}
+  .leyenda input{width:1.1rem;height:1.1rem;margin:0}
+  .muestra-linea{display:inline-block;width:24px;height:0;border-top:3px solid}
+  .grafico{position:relative}
+  .grafico svg{display:block;width:100%;height:auto}
+  .grafico svg text{fill:var(--text-secondary);font-size:12px;font-family:inherit}
+  .grafico:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:6px}
+  .tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;font-size:.85rem;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:170px;display:none}
+  .tip b{display:block;margin-bottom:.2rem}
+  .tip .fila{display:flex;justify-content:space-between;gap:1rem;font-variant-numeric:tabular-nums}
+  .tip .fila span:first-child{display:inline-flex;align-items:center;gap:.35rem}
+  .punto{display:inline-block;width:9px;height:9px;border-radius:50%}
+  .ayuda{font-size:.85rem;color:var(--text-secondary)}
+  details{margin-top:.75rem}
+  summary{cursor:pointer;font-weight:600;padding:.25rem 0}
+  .tabla-scroll{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-top:.5rem}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:600;padding:.5rem .75rem;caption-side:top}
+  th,td{padding:.45rem .75rem;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{position:sticky;top:0;background:var(--surface-1);z-index:1}
+  th button{font:inherit;font-weight:600;background:none;border:0;color:inherit;cursor:pointer;padding:0;display:inline-flex;gap:.3rem;align-items:center}
+  th[aria-sort="ascending"] button::after{content:"▲";font-size:.7em}
+  th[aria-sort="descending"] button::after{content:"▼";font-size:.7em}
+  tr.total td{font-weight:700}
+  .barra{display:inline-block;height:10px;border-radius:0 4px 4px 0;background:var(--rojo);vertical-align:middle;margin-right:.5rem}
+  .celda-barra{text-align:left;min-width:160px}
+  .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:1rem}
+  .dos>*,.card{min-width:0}
+  body{overflow-x:clip}
+  @media(max-width:600px){.card{padding:1rem}.kpi dd{font-size:1.35rem}.kpi.destacado dd{font-size:1.7rem}th,td{padding:.4rem .5rem}.celda-barra{min-width:120px}select{min-width:0;width:100%}}
+  .fuente{font-size:.85rem;color:var(--text-secondary);margin-top:1.5rem}
+  .fuente a{color:inherit}
+  .marcas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}
+  .marcas .fuente-logo{color:#5c5c5c}
+  .marcas .logo-enlinea{height:44px;width:auto}
+  @media(max-width:600px){.marcas .logo-enlinea{height:36px}}
+  .marcas .medios{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+  .marcas img{display:block;height:auto;max-width:100%}
+  .marcas .fuente-logo{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--text-secondary)}
+  .marcas .logo-minsa{height:44px;width:auto;border-radius:4px}
+  .buscador{display:flex;flex-direction:column;gap:.35rem;max-width:32rem}
+  .buscador input{font:inherit;font-size:1rem;padding:.65rem .85rem;border-radius:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);width:100%;min-height:44px}
+  .buscador input::placeholder{color:var(--text-secondary)}
+  .resultado-info{font-size:.9rem;color:var(--text-secondary);margin:.6rem 0 0}
+  mark{background:#cfe0ff;color:inherit;border-radius:2px;padding:0 1px}
+  @media (prefers-color-scheme: dark){mark{background:#1f4380}}
+  th.dist{font-weight:600;white-space:normal;min-width:9rem}
+  .ubic{display:block;font-weight:400;font-size:.8rem;color:var(--text-secondary)}
+  th small{font-weight:400;color:var(--text-secondary)}
+  .etq-inv{font-size:.75rem;color:var(--text-secondary);margin-left:.35rem}
+  @media(max-width:600px){.marcas .logo-minsa{height:36px}}
+  .mapa-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1.5rem;align-items:start;margin-top:.75rem}
+  .mapa-fig{position:relative;max-width:460px;width:100%;margin:0 auto}
+  .mapa-fig svg{display:block;width:100%;height:auto}
+  .mapa-fig path{stroke:var(--surface-1);stroke-width:.9;cursor:pointer;transition:opacity .15s}
+  .mapa-fig path:focus{outline:none}
+  .mapa-fig path.activo,.mapa-fig path:focus-visible{stroke:var(--text-primary);stroke-width:2.2}
+  .mapa-fig.hay-activo path:not(.activo){opacity:.72}
+  .mapa-modo{border:0;padding:0;margin:0 0 1rem;display:flex;flex-direction:column;gap:.35rem}
+  .mapa-modo legend{font-weight:600;margin-bottom:.3rem;padding:0}
+  .mapa-modo label{display:flex;align-items:center;gap:.5rem;font-weight:400;margin:0;cursor:pointer;min-height:32px}
+  .mapa-modo input{width:1.1rem;height:1.1rem;margin:0}
+  .mapa-leyenda{display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;margin-bottom:1rem}
+  .mapa-leyenda .fila-ley{display:flex;align-items:center;gap:.6rem;font-variant-numeric:tabular-nums}
+  .mapa-leyenda .caja{width:22px;height:14px;border-radius:3px;border:1px solid var(--border);flex:none}
+  .mapa-detalle{border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;min-height:7.5rem;background:var(--surface-0)}
+  .mapa-detalle b{display:block;font-size:1.1rem;margin-bottom:.35rem}
+  .mapa-detalle .fila{display:flex;justify-content:space-between;gap:1rem;font-variant-numeric:tabular-nums;font-size:.92rem;padding:.1rem 0}
+  .btn-ver{margin-top:.75rem;font:inherit;font-weight:600;font-size:.92rem;background:#0062e8;color:#fff;border:0;border-radius:8px;padding:.6rem .9rem;min-height:44px;cursor:pointer;width:100%}
+  .btn-ver:hover{background:#004fc0}
+  .mapa-tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.82rem;box-shadow:0 4px 16px rgba(0,0,0,.14);white-space:nowrap;display:none;z-index:2}
+  @media(max-width:760px){.mapa-wrap{grid-template-columns:minmax(0,1fr)}}
+  @media (prefers-reduced-motion: reduce){.mapa-fig path{transition:none}}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .aviso{background:#fff4e5;color:#5a3700;border-radius:8px;padding:.6rem .9rem;font-size:.9rem;margin-top:.75rem}
+  @media (prefers-color-scheme: dark){.aviso{background:#3a2a10;color:#ffdca8}}
+  @media (prefers-reduced-motion: no-preference){.kpi dd{transition:color .4s}}
+  @media (forced-colors: active){.barra{background:CanvasText}.muestra-linea{border-color:CanvasText!important}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="barra-logos"><div class="wrap">
+  <header class="marcas">
+    <div class="medios"><img class="logo-enlinea" src="data:image/png;base64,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" alt="EnLínea.pe, tecnología y actualidad" width="256" height="60"></div>
+    <div class="fuente-logo"><span>Fuente:</span><img class="logo-minsa" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABwAHADASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAUGBwgCBAkDAf/EAD0QAAEDAwMCAwMICQQDAAAAAAECAwQABREGEiEHMRMUQSJRYQgXVnOBkZTSFSMyNEJScbGyFiRyoSYzQ//EABwBAQABBQEBAAAAAAAAAAAAAAAFAQIEBgcIA//EADYRAAEDAgMEBQsFAQAAAAAAAAEAAhEDBBIhMQVBUZFSYYHBwgYHExUXIkJxgtLwFCMyYqGx/9oADAMBAAIRAxEAPwDculKURKUpREpSlEXXuP7k/wDVq/sa8/RXoFcf3F/6tX+Jrz+qE2x8Hb3Lp3m41uPp8SUpSoRdPSlKURKUpRF6E0pSt2XmJKVWdV6sYtU5izwGRcLzJI8KKheNgJHtrPO0YyfjtOKjRYdSzmJb2p9UeWiODJjwkpbDKB3/AFpxkHHOR2JFEV4pWP49m09ef9tZNdTHpTLjkgqiXRDq079u7IT2R7OABgDccYzXcvF21JpVDEqawm8WhljEt6O2rzCVDJLu3JBB4ASO3JKgOKIDKtlx/cX/AKtX+Jrz+rfrzsa4WZUyI6l1l1lSkKHqNprQQdqhNsfB29y6d5uNbj6fEv2lKVCLp6UpSiJSlKIvQmlKVuy8xLDPWTV920/rJVmske1MTrjZ/GYuUp5DBjrbdVwpauFoIHCD/EfcTVd1bqy8a76ZyLLeoH+nrxDmt+fjyVqaYmtt8rbCuSgHjhXHHCjX58qS3f8AlEG7zYDi7Yi3CMuaGA+iK6p1RTvRnJSoAjIwR6ZPBoVvuNzZtLLbl3afxHW6HUulaZI3kDBIyTjuFdsds5rBFX99zHTplG/nH/VsV7ZUTsalUpNAc4wSZnfpEg5QCIkZHQybk1BgXjUGm7xpvRTOjkwZKHXrgw/uMhCSncylDQPiZ4GVc+/g1J6m6uasbvk65tadai6ctiH2xGnSEsvT3QnGU5/aCdwJQjPB5JOAPvZLYl7TNtbavMFpve9FAVJDec87h3yk4/6rGvUViRL15NtMpxq8SciJa7bFb8Va/YCQvP7LSSQCVcqISOw5qy4rOpCNTO5fHyXs6Ve4c2syW4Zznq0AjON5yAz3LaHSaw90+tsgMMRy/bUPqaYbCG0qW3uISB2GTWjLaVLUlCAVKUQAB6k9hW9GlmXI3T+1Rnk7XGrU02se5SWQCPvFaPWwZuMX69v/ADFYu1h/CevuW5eQBDTdlugjxKWvOjdVWaGqbddP3CJGQQFura9lBPbcRnb9uK+kXQ2r5VvauEfTs5yI614zboSkJUgjIUMnOMVfNZzbLprWuu5pviZ825plQk21iO4lKFOEAqdWoBJ2YyNucmojqEzpxVr02ufLuyLkNMxPCbYjNqZPsq27lFYUMnvgHHxrCfb02znp1jitkobZvKop+6Bj34HdEEwJByOWKYKq9q0bqu621Fytmn7hMiObvDdab3Be04OBnJweOBUW3bpzkSVMTEd8vDWhuS4U4DKlkhIV6gkgj7KyjZYFiuGnem7V1vMy2yS5K8qGWAUuK81kBTu79VlQCc7T3zUbcpcu46c6mTJsMQ5bt3hOPxhz4KvHdBT8cHjPqf61Q2zQ0Gd3dPYr6e267qrmECA4DQjL0mDefeyzkZA5FU682+L5czbKzOftkdSIz019ISHJCklXCf4AQDhJycDJOTioerjBGOi11yMbtRRQPjiO5mqdWNVAEEbwpmwqueHsJnA4id5yBk8/kvQmlKVuS84qoar1TpiwX4wtTz4sJmfCHhGWMNOhC1BackYJG9PB9DWq5agOa3vcyXBZkRkSVmK0w4nwA0SfDUhCR7acDA2ng+h9NrOp2hLPr6wi2XXxGXGleJFlM48RheMZGeCCOCk8EfEAjDsL5OV3ivKT/rdPlEkqSlqB7ZPwCllKSffWBeUalaABktq2Nc2VC0qA1jTqOEZgkETORAJHAzzWLNTRtPSI6Xg2/ZpTfJWYKyy6D8B3+4e4isnfJ01HpLSum7pN1BPttvcMhSoTskJTKcjhOSAOVbd2SB2yeKjNNdDNa3PzKbzNTZHENNqYWptqQl1RKtyVbTlJGEnjjntVt0N8niNb761d9U3z9MllwOpjNsFDbixyC4pSiVAfy8A45yOKx7a2q03AxzUtc3GzhZOt69yXEaBsmd8AxGuskxmIWYreoq0rGUUqQTCSdqhgjLfYj0NaHMOKadQ6jG5CgoZ94OR/at/7hxCe+rX/AGNefo7V89sfB29yzfN0Af1IP9fEu9fbnKvN6mXecUGVMeU86UJ2p3K74HoKm1a2nuwIkSXZ9PTvKRURGXpVtS46GkghI3Z9MmqvSocVXgkg6rotSxt6jWsc0Q3Tq3KQm3mdMtdrtrq0Bi1pcTFKE4UnxF71En1O7t7qlU63vg1FPvi/IuPXJsNz2HIqVR5KQB+22eCSUg54OckYqtUoKrxmCjrC2eIcwRn/AKZPM5/NTWoNSz7zFjwlsQYMCMpS2YcGOGWUrVwpZAyVKIAGSTxxULSlWueXmXL60aFOgzBTEBbj/PT02+kY/CPfkp89PTb6RD8I9+StO6VvGFeZ5W4nz09NvpEPwj35KfPT02+kQ/CPfkrTulMKStxPnp6bfSIfhHvyU+enpt9Ix+Ee/JWndKYUlbfTOs3TdyK6hGogVKQoAeUe5JH/AArT4JNc6Vi3Nky4jETkp3YnlDcbHx+gaDiiZndPAjiuO002muVKxPU1HifzsU97Qto9BnI/cuO002muVKepqPE/nYntC2j0Gcj9y44NNprlSnqajxP52J7Qto9BnI/clKUqXWhpVp0ToW8autl0m2p6GP0cE5ZdWQt5RSpQSjAIJwg98VVqyP05usix9N9RXmJ/74V4tb6B/NtWrKftGR9tUKqsfW+LInzo8KI0p2RJdS00gd1KUQAPvNXGf00vMPXlr0eufbXJlyaDrL7a1KZA9vuduf8A5qHA91Wl2yxdK6vv+uorYNpjQ03CyEp9lx+WCGUj/gS4fhtFSFjKldWulSlqKlHT0clR7k+G/kmrcSQsb6d0Ler/AKYu9+tyoy2rWsodYKj4rmE7lbBjBwnJxnPBqMtdilXHT15vjLzCY1oSyp9Kidyg6vYnbxjg8nOOKu+j73M050zlXuAf18XVjC9pPDifAWFIPwUkkfbUve7JCtuhdd3GzjdYr1Ft023n+VCpJ3tH3FCspx7sUxJCpw0C4zGii6an0/abhMjpkMQJby0uFChlG9QSUNlQ7BR+6ofRWmp2q7+3Z4LsdhZbW649IUQ00hIyVKIzx2H9SKuVnn6d6jvW2yagYkW3USmkQYl2ikLakFIw2l9s+vpuT/1X10ppe5wunupVsvW+PcrjN/RDa5M5uOA0yvc+pClkbsqCU8e6kosdXu2yrPeZlpmoCZMN9bDoHbck44+B7j4GunWR+uVtkGbZtTvGMt27wUJmrjvoeb82yAhzC0EpORtP31jirgiUpSqqiUpSiJUpCvkyJpq5WBpDJi3B5l55SkneFNElO05wBzzxUXSiKfuerrzcdHWzSkl1s262uKcZAB3qJzgKOeQncrH9a7UTXN4jagsF7bZhmTYoaIcVJbVsUhIWAVjPJws9selValUgIpVN9mDTEjTwQz5SROTOWrad4cSkpABzjbg9sV3Yusr3H0JM0WFsuWqU8HSFoJcbIUFEIOeASkEjB9ffVdpSAiuzHUi4sOCbH0/pli8JTtTdW7eEyAcY3DnYFY/i21X75f514tlqt0sNCPbGloZCQcqUte9biyScrUe5qJpSAilv0/MOkBpdbcdcJM3zrSig+I04U7VBJzjaR3GO9RNKUhEpSlVRf//Z" alt="Ministerio de Salud del Perú (Minsa)" width="44" height="44"></div>
+  </header>
+</div></div>
+<div class="banda"><div class="wrap">
+  <h1>Dengue en el Perú: casos y fallecidos</h1>
+  <p class="sub">Datos de la sala situacional diaria del Centro Nacional de Epidemiología, Prevención y Control de Enfermedades (CDC-MINSA). Esta página se actualiza sola cuando el Minsa publica nuevas cifras.</p>
+
+  <div class="meta">
+    <span>Fecha de corte: <strong id="corte">—</strong></span>
+    <span class="estado" id="estado" data-estado="ok">Comprobando datos…</span>
+  </div>
+</div></div>
+<main class="wrap">
+  <!-- Anuncia a lectores de pantalla solo cuando cambian las cifras -->
+  <div id="anuncio" class="sr-only" role="status" aria-live="polite"></div>
+
+  <div class="inicio">
+  <section class="card busqueda" aria-labelledby="t-buscar">
+    <h2 id="t-buscar">Busca tu distrito</h2>
+    <p class="ayuda">Escribe el nombre de un distrito, provincia o departamento. Se muestran solo los lugares con casos reportados en 2026.</p>
+    <div class="buscador" role="search">
+      <label for="buscar">Distrito, provincia o departamento</label>
+      <input id="buscar" type="search" autocomplete="off" spellcheck="false" placeholder="Ej.: Chiclayo, Tambo Grande, Lima" aria-describedby="buscar-info">
+    </div>
+    <p class="resultado-info" id="buscar-info" role="status" aria-live="polite"></p>
+    <div class="tabla-scroll" id="tabla-buscar" style="max-height:480px"></div>
+  </section>
+  <section class="card cifras" aria-labelledby="t-resumen">
+    <h2 id="t-resumen">Cifras</h2>
+    <div class="controles">
+      <div>
+        <label for="zona">Ver cifras de</label>
+        <select id="zona"></select>
+      </div>
+    </div>
+    
+    <dl class="kpis" id="kpis"></dl>
+  </section>
+  </div>
+  <div id="aviso-demo" class="aviso" hidden>Vista de demostración con datos al 01-12-2026. Configure <code>data-api</code> para conectar la API en vivo.</div>
+
+  <section class="card" aria-labelledby="t-mapa">
+    <h2 id="t-mapa">Mapa de casos por departamento</h2>
+    <p class="ayuda">Pase el cursor, toque un departamento o recórralos con la tecla Tab. Al seleccionar uno, sus datos aparecen al lado del mapa.</p>
+    <div class="mapa-wrap">
+      <div class="mapa-fig" id="mapa"></div>
+      <div class="mapa-lado">
+        <fieldset class="mapa-modo">
+          <legend>Colorear según</legend>
+          <label><input type="radio" name="modo-mapa" value="inc" checked> Incidencia por 100 000 hab.</label>
+          <label><input type="radio" name="modo-mapa" value="casos"> Número de casos</label>
+        </fieldset>
+        <div id="mapa-leyenda" class="mapa-leyenda"></div>
+        <div id="mapa-detalle" class="mapa-detalle"></div>
+        <p class="ayuda">La incidencia compara departamentos con distinta población: indica cuántos casos hay por cada 100 000 habitantes. Lima reúne Lima Metropolitana (las cuatro DIRIS) y Lima Región.</p>
+      </div>
+    </div>
+    <details>
+      <summary>Ver datos del mapa como tabla</summary>
+      <div class="tabla-scroll" id="tabla-mapa"></div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="t-tend">
+    <h2 id="t-tend">Casos por semana epidemiológica</h2>
+    <p class="ayuda" id="tend-nota">Comparación de 2026 con los tres años anteriores. Las últimas semanas pueden subir cuando lleguen notificaciones tardías.</p>
+    <fieldset class="leyenda" id="leyenda"><legend>Series mostradas</legend></fieldset>
+    <div class="grafico" id="grafico" tabindex="0" role="img" aria-describedby="grafico-ayuda"></div>
+    <p class="ayuda" id="grafico-ayuda">Con el teclado: enfoque el gráfico y use las flechas izquierda y derecha para recorrer las semanas.</p>
+    <details>
+      <summary>Ver datos del gráfico como tabla</summary>
+      <div class="tabla-scroll" id="tabla-tend"></div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="t-dep">
+    <h2 id="t-dep">Casos por departamento y DIRIS</h2>
+    <p class="ayuda">Pulse el encabezado de una columna para ordenar.</p>
+    <div class="tabla-scroll" id="tabla-dep" style="max-height:none"></div>
+  </section>
+
+  <div class="dos">
+    <section class="card" aria-labelledby="t-edad">
+      <h2 id="t-edad">Por etapa de vida</h2>
+      <div id="tabla-edad"></div>
+    </section>
+    <section class="card" aria-labelledby="t-sexo">
+      <h2 id="t-sexo">Por sexo</h2>
+      <div id="tabla-sexo"></div>
+    </section>
+  </div>
+
+  <p class="fuente">Fuente: <a href="https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html">CDC-MINSA, Sala situacional diaria de dengue</a>. Los casos incluyen confirmados y probables. Elaboración: EnLínea.pe.</p>
+</main>
+</div>
+
+<script id="geo-peru" type="application/json">{"w":500,"h":735,"dep":{"AMAZONAS":"M140.8,273.9L136.0,273.8L134.2,274.8L131.3,274.2L129.0,262.5L127.1,261.1L125.9,256.5L121.2,251.3L118.1,249.6L118.1,248.3L110.8,238.5L108.0,238.7L103.2,228.9L104.3,224.0L111.0,214.0L110.8,211.8L107.5,208.3L104.3,206.6L103.3,203.1L103.7,200.1L106.9,196.0L105.8,194.5L107.6,187.0L105.9,185.6L106.1,182.4L103.4,181.1L105.2,179.6L106.1,176.2L105.6,169.6L106.9,168.1L108.4,161.8L110.0,159.3L109.0,156.1L110.6,153.9L112.0,153.8L112.5,150.8L115.0,148.2L115.4,145.9L114.6,144.2L118.7,132.5L121.6,132.8L122.8,137.0L125.4,135.9L124.5,130.7L133.2,120.5L134.0,118.3L138.9,116.3L140.1,133.1L140.7,135.1L146.4,142.0L146.5,144.9L145.0,147.7L148.3,151.4L149.5,157.5L147.7,166.4L148.4,171.1L147.6,175.2L144.9,176.9L144.2,181.3L139.4,186.6L140.8,194.1L138.2,197.2L138.3,199.2L143.3,202.5L141.6,204.4L143.4,206.6L143.8,209.4L143.3,212.3L141.4,212.1L140.4,213.3L140.5,217.3L141.7,220.0L140.2,223.1L140.6,228.5L144.0,230.1L145.0,233.1L144.4,234.8L149.7,238.1L151.9,235.7L153.6,238.0L155.1,237.2L157.1,240.2L162.0,241.5L162.9,244.8L165.5,247.6L164.0,250.7L162.0,250.7L160.5,248.6L159.4,248.8L160.0,251.8L157.9,254.2L157.5,256.4L155.2,259.5L153.5,259.6L155.7,263.3L149.3,262.5L146.6,259.9L143.4,262.6L141.3,262.0L140.7,267.7L142.2,271.1Z","ANCASH":"M158.2,336.3L159.1,340.4L160.5,341.0L164.2,350.6L166.4,353.8L169.3,355.0L171.5,357.5L179.1,360.5L181.6,365.3L180.3,369.5L178.1,368.0L177.0,365.5L173.3,370.9L172.6,373.8L173.2,376.1L168.8,380.9L171.3,385.0L171.9,383.5L174.6,385.8L178.1,393.5L178.3,398.4L174.1,399.8L174.5,406.0L172.1,407.3L170.5,406.4L169.8,408.1L167.9,408.6L163.9,413.6L163.2,417.2L158.5,417.8L155.2,421.5L154.4,424.3L151.2,424.9L148.0,424.2L148.0,418.4L145.5,418.9L145.3,416.2L141.7,417.6L143.8,412.3L147.2,410.3L143.4,407.9L141.0,407.9L140.8,412.3L139.3,414.4L140.3,417.9L137.9,417.8L135.8,419.6L130.9,410.0L129.1,408.9L127.3,403.0L124.8,400.9L124.4,396.9L121.7,390.0L122.4,386.8L116.9,379.8L115.6,373.9L116.3,372.8L114.4,371.5L114.5,368.7L112.6,368.3L111.2,366.2L112.1,363.1L108.7,361.9L109.2,359.7L106.7,358.1L105.9,353.8L108.0,352.9L109.0,346.7L110.9,345.2L113.6,344.5L117.3,342.0L121.6,341.4L123.7,339.0L122.7,337.3L125.8,332.2L126.7,327.5L130.6,324.1L133.9,323.0L135.3,318.2L142.4,318.0L145.2,317.1L146.9,321.3L152.6,328.5L155.0,334.3Z","APURIMAC":"M349.4,583.3L345.2,584.3L336.9,582.9L334.6,587.3L333.9,585.3L330.3,584.2L328.2,582.3L324.4,584.5L322.5,583.8L317.5,586.2L314.7,585.1L313.2,585.5L312.6,587.6L309.4,590.7L306.3,588.0L306.0,584.4L308.4,582.9L307.5,580.0L308.4,579.3L306.1,575.1L308.4,567.3L299.1,546.8L302.1,545.6L299.2,542.4L297.3,541.8L295.1,531.9L297.1,523.9L298.7,522.7L299.9,526.7L306.0,529.7L309.6,533.3L314.9,533.4L319.3,535.1L320.2,532.8L324.5,534.0L328.0,533.1L329.7,531.6L332.7,531.6L333.0,532.7L336.7,533.1L338.6,535.4L342.1,536.6L342.9,537.8L351.4,540.4L352.2,542.6L356.2,544.4L358.9,544.4L362.7,547.6L365.8,553.5L365.8,561.6L364.3,563.5L364.8,564.6L358.6,570.6L358.2,572.8L355.5,574.3L353.9,574.1L348.2,578.8L349.8,581.1Z","AREQUIPA":"M246.8,615.2L250.9,609.4L252.0,605.6L259.0,601.1L260.8,602.7L267.3,602.9L273.4,604.5L273.8,607.4L273.0,609.7L276.9,611.8L276.2,613.1L277.3,616.7L281.5,617.2L285.4,613.2L287.6,615.8L285.8,621.3L286.4,622.9L294.3,614.6L294.6,610.5L296.7,610.4L301.6,615.0L311.1,611.7L313.1,613.4L316.9,613.2L317.3,609.2L321.7,609.7L324.2,604.7L328.4,599.8L329.1,595.3L327.3,593.1L328.5,589.6L330.8,587.6L334.6,587.3L336.9,582.9L345.2,584.3L349.4,583.3L349.4,587.9L352.0,590.1L355.6,590.4L362.3,588.1L362.9,590.2L366.2,592.0L366.4,584.7L368.5,582.2L370.3,584.3L369.6,586.0L371.0,588.6L372.3,588.6L373.8,592.6L376.0,592.9L378.0,594.7L375.8,599.9L381.1,600.9L382.4,602.8L384.3,602.3L385.0,599.6L387.3,600.4L388.3,599.5L387.5,596.2L390.5,597.1L395.0,602.0L397.2,600.3L399.3,600.1L401.8,602.1L400.3,603.8L401.1,605.6L399.5,607.2L400.9,608.9L401.5,612.0L400.6,614.5L404.6,615.5L405.9,613.7L407.7,615.7L406.9,617.1L407.1,620.2L410.7,623.5L411.4,626.3L410.0,629.3L413.6,634.9L414.9,640.3L413.1,640.4L412.4,642.0L413.2,648.0L408.0,650.8L409.3,657.0L407.8,658.5L404.4,656.9L397.8,657.3L396.1,667.9L394.5,669.0L392.9,667.7L390.7,668.5L390.1,673.7L392.3,680.1L394.1,680.1L395.5,683.1L388.1,691.0L373.6,685.8L371.1,682.8L366.5,679.9L365.0,680.1L359.7,675.2L356.6,674.1L356.4,672.1L350.4,667.0L337.6,663.9L331.9,659.5L329.1,659.3L322.3,655.3L316.5,653.7L316.2,652.0L310.8,649.6L301.0,647.1L294.3,643.6L287.8,638.8L287.0,636.2L279.6,633.1L278.3,631.5L273.6,631.1L271.8,629.6L270.8,626.9L263.0,623.8L249.4,615.9ZM400.1,653.9L403.4,654.9L403.7,652.5L399.7,652.7Z","AYACUCHO":"M275.5,482.4L276.4,484.7L278.4,485.1L281.7,488.1L284.3,488.9L285.2,486.9L289.9,485.2L290.5,489.0L293.6,491.8L297.0,500.2L299.0,502.0L299.9,501.3L305.3,509.5L307.9,511.7L308.0,515.4L309.7,517.1L314.8,527.9L320.2,532.8L319.3,535.1L314.9,533.4L309.6,533.3L306.0,529.7L299.9,526.7L298.7,522.7L297.1,523.9L296.1,527.4L296.7,528.1L295.1,531.9L297.3,541.8L299.2,542.4L302.1,545.6L299.1,546.8L308.4,567.3L306.1,575.1L308.4,579.3L307.5,580.0L308.4,582.9L306.0,584.4L306.3,588.0L309.4,590.7L312.6,587.6L313.2,585.5L314.7,585.1L317.5,586.2L322.5,583.8L324.4,584.5L328.2,582.3L330.3,584.2L333.9,585.3L334.6,587.3L330.8,587.6L328.5,589.6L327.3,593.1L329.1,595.3L328.4,599.8L324.2,604.7L321.7,609.7L317.3,609.2L316.9,613.2L313.1,613.4L311.1,611.7L301.6,615.0L296.7,610.4L294.6,610.5L294.3,614.6L286.4,622.9L285.8,621.3L287.6,615.8L285.4,613.2L281.5,617.2L277.3,616.7L276.2,613.1L276.9,611.8L273.0,609.7L273.8,607.4L273.4,604.5L267.3,602.9L260.8,602.7L259.0,601.1L262.9,599.0L262.9,593.4L261.7,590.5L259.7,590.7L259.3,587.8L255.7,585.2L255.5,581.3L253.8,578.6L251.3,581.1L247.3,581.7L245.7,574.0L244.2,573.3L246.0,569.1L248.1,567.7L246.1,565.1L248.5,559.3L251.9,560.2L255.9,559.4L258.7,560.0L258.1,553.5L259.3,545.6L258.7,540.4L257.6,538.0L253.5,534.7L253.7,531.8L254.8,530.4L259.0,529.6L261.5,530.5L266.6,523.3L271.0,523.5L272.5,522.3L273.9,517.0L275.5,516.9L276.9,518.2L278.4,516.8L277.4,513.2L276.2,512.9L276.1,509.2L277.6,508.7L277.7,506.0L275.3,504.2L276.2,502.9L272.4,493.4L269.2,493.6L266.2,488.8L267.3,487.0L273.9,486.2L273.8,483.2ZM299.4,608.0L299.4,609.7L301.5,610.8L303.3,609.1Z","CAJAMARCA":"M79.1,276.4L80.1,275.3L79.6,271.4L87.1,266.5L86.3,263.5L83.4,263.2L82.8,262.3L80.2,262.4L77.4,257.4L75.9,257.1L74.0,251.4L75.2,247.9L77.9,247.7L81.9,244.6L81.1,241.4L83.0,237.8L81.4,235.7L75.3,234.4L78.7,231.4L76.0,225.7L77.0,220.0L76.1,217.3L81.1,216.5L78.9,208.5L77.7,207.4L78.1,205.2L76.9,203.5L80.2,200.4L83.6,194.6L88.9,194.8L91.4,196.5L92.9,191.9L96.0,191.7L96.1,188.4L95.3,187.7L98.2,182.4L103.4,181.1L106.1,182.4L105.9,185.6L107.6,187.0L105.8,194.5L106.9,196.0L103.7,200.1L103.3,203.1L104.3,206.6L107.5,208.3L110.8,211.8L111.0,214.0L104.3,224.0L103.2,228.9L108.0,238.7L110.8,238.5L118.1,248.3L118.1,249.6L121.2,251.3L125.9,256.5L127.1,261.1L129.0,262.5L131.3,274.2L138.0,287.7L138.7,290.9L141.5,293.9L137.4,295.8L136.4,298.6L131.4,302.3L128.1,303.0L126.7,301.3L122.4,305.5L120.6,305.3L119.4,303.0L118.3,303.2L116.2,300.4L117.2,298.2L117.1,295.2L114.9,294.6L111.9,297.4L106.7,297.1L105.7,296.4L106.5,293.0L105.2,291.8L101.3,291.3L96.3,294.6L93.4,301.5L92.2,301.6L90.2,299.2L89.3,294.1L85.8,292.8L84.4,291.1L78.2,288.7L80.7,286.3L81.3,283.0L79.8,281.2Z","CALLAO":"M163.4,468.5L165.8,468.2L167.2,471.4L166.1,473.7L167.5,476.9L166.4,478.6L164.8,478.1L165.5,474.5L164.6,470.3Z","CUSCO":"M349.4,583.3L349.8,581.1L348.2,578.8L353.9,574.1L355.5,574.3L358.2,572.8L358.6,570.6L364.8,564.6L364.3,563.5L365.8,561.6L365.8,553.5L362.7,547.6L358.9,544.4L356.2,544.4L352.2,542.6L351.4,540.4L342.9,537.8L342.1,536.6L338.6,535.4L336.7,533.1L333.0,532.7L332.7,531.6L329.7,531.6L328.0,533.1L324.5,534.0L317.2,530.9L314.8,527.9L309.7,517.1L308.0,515.4L307.9,511.7L305.3,509.5L299.9,501.3L299.0,502.0L297.0,500.2L293.6,491.8L290.5,489.0L289.9,485.2L296.9,484.3L300.6,486.2L303.4,490.7L305.3,490.6L305.9,486.6L310.0,484.3L311.0,481.9L314.3,480.9L312.5,478.1L312.9,476.2L311.3,475.0L311.2,473.1L309.2,470.5L305.8,468.8L305.9,464.7L304.6,461.7L306.5,459.0L310.8,456.5L309.6,454.1L312.0,450.6L315.5,447.7L327.5,445.8L329.0,443.1L329.8,445.8L331.0,446.5L330.5,448.4L336.7,450.6L338.9,449.1L343.9,452.4L346.9,452.6L355.9,447.5L358.6,449.0L356.5,452.6L355.6,459.1L351.1,463.7L353.4,466.7L352.6,468.4L354.9,469.6L354.7,474.1L356.8,474.4L357.8,475.7L357.4,477.6L364.3,478.8L363.8,485.0L366.7,486.1L369.1,488.3L369.0,491.5L365.6,493.2L365.2,496.1L368.7,498.8L369.7,501.8L368.9,503.0L375.5,505.5L378.0,507.6L380.0,505.2L383.8,503.7L385.7,504.0L391.1,511.5L393.5,511.1L395.6,513.4L400.6,515.1L400.8,519.6L402.7,525.3L405.8,526.7L410.6,520.3L413.7,518.5L417.0,520.2L420.9,519.4L423.7,520.0L425.2,522.0L431.6,523.6L430.3,526.3L431.4,528.5L431.1,530.9L429.5,531.8L429.1,534.0L425.8,537.1L425.5,539.1L422.6,540.5L421.1,542.4L418.7,542.7L417.9,545.8L419.3,548.4L418.5,549.4L416.6,548.8L414.1,550.7L412.9,557.5L415.5,559.3L415.0,561.4L412.7,563.3L411.4,565.7L412.2,567.4L408.0,572.9L408.9,574.5L407.4,579.7L403.0,583.5L405.4,587.1L406.9,586.5L408.4,587.5L408.1,594.9L407.3,596.0L408.9,605.9L408.0,607.3L409.3,609.0L407.0,611.2L404.6,615.5L400.6,614.5L401.5,612.0L400.9,608.9L399.5,607.2L401.1,605.6L400.3,603.8L401.8,602.1L399.3,600.1L397.2,600.3L395.0,602.0L390.5,597.1L387.5,596.2L388.3,599.5L387.3,600.4L385.0,599.6L384.3,602.3L382.4,602.8L381.1,600.9L375.8,599.9L378.0,594.7L376.0,592.9L373.8,592.6L372.3,588.6L371.0,588.6L369.6,586.0L370.3,584.3L368.5,582.2L366.4,584.7L366.2,592.0L362.9,590.2L362.3,588.1L355.6,590.4L352.0,590.1L349.4,587.9ZM397.8,576.1L400.8,577.7L401.3,576.7L397.7,574.2Z","HUANCAVELICA":"M247.3,561.7L245.4,557.7L243.1,559.3L239.5,558.1L240.5,556.6L236.5,557.0L232.5,552.9L228.1,551.9L227.4,549.9L228.9,549.0L228.3,547.5L230.5,542.2L229.4,540.8L231.3,533.3L229.8,530.6L228.4,532.2L222.5,533.6L221.6,532.7L217.9,532.1L218.5,529.7L221.8,527.5L222.3,521.8L221.3,520.3L222.2,518.8L224.9,518.1L225.4,514.4L224.6,512.4L225.5,510.4L228.7,508.6L229.6,506.8L226.9,504.3L227.9,502.9L226.8,501.3L228.4,500.5L230.3,501.6L233.2,500.8L235.4,497.2L238.7,494.3L241.2,494.1L241.2,491.3L244.1,489.2L246.8,484.9L247.7,482.3L246.7,477.8L247.8,475.9L252.4,476.3L256.1,478.3L259.6,477.1L260.8,477.8L264.5,474.8L271.1,476.8L275.2,481.4L275.5,482.4L273.8,483.2L273.9,486.2L267.3,487.0L266.2,488.8L269.2,493.6L272.4,493.4L276.2,502.9L275.3,504.2L277.7,506.0L277.6,508.7L276.1,509.2L276.2,512.9L277.4,513.2L278.4,516.8L276.9,518.2L275.5,516.9L273.9,517.0L272.5,522.3L271.0,523.5L266.6,523.3L261.5,530.5L259.0,529.6L254.8,530.4L253.7,531.8L253.5,534.7L257.6,538.0L258.7,540.4L259.3,545.6L258.1,553.5L258.7,560.0L255.9,559.4L251.9,560.2L248.5,559.3Z","HUANUCO":"M158.2,336.3L160.3,333.8L162.7,334.5L165.5,332.7L168.8,337.2L174.1,337.9L176.8,336.9L177.4,335.7L182.7,336.3L188.8,335.4L191.8,337.8L193.8,332.8L197.0,332.2L197.4,336.0L199.2,338.1L201.1,346.9L203.6,345.3L205.6,341.3L205.1,333.7L206.8,328.6L210.8,328.0L212.3,331.1L211.0,340.5L213.3,346.3L215.1,355.9L223.2,370.9L227.5,371.0L230.2,370.1L231.8,366.9L238.5,367.4L241.4,364.2L240.3,359.3L243.7,356.6L244.0,353.9L247.9,351.2L250.5,353.1L252.3,352.2L252.0,349.3L255.6,345.3L255.7,341.5L264.7,337.0L267.5,338.4L268.4,345.0L268.1,346.1L265.1,347.8L262.4,358.8L263.8,359.8L265.9,367.1L260.4,373.8L259.5,376.0L260.1,377.9L257.3,382.5L257.4,384.2L251.9,385.4L249.7,388.5L247.3,387.8L245.4,388.9L243.3,388.6L240.2,386.4L237.7,386.3L238.8,389.0L238.3,389.8L235.1,389.8L230.9,394.0L228.0,394.4L226.4,393.1L225.6,395.9L223.0,396.9L221.9,403.3L216.5,405.4L215.9,407.1L213.2,409.3L213.2,411.3L211.2,414.2L207.9,413.7L207.1,412.4L205.1,412.2L201.4,410.0L199.5,409.9L198.0,411.3L197.0,406.5L191.6,408.6L190.8,410.2L184.7,411.7L181.6,414.5L179.8,413.6L178.3,410.8L176.4,410.1L174.5,406.0L174.1,399.8L178.3,398.4L178.1,393.5L174.6,385.8L171.9,383.5L171.3,385.0L168.8,380.9L173.2,376.1L172.6,373.8L173.3,370.9L177.0,365.5L178.1,368.0L180.3,369.5L181.3,363.4L179.1,360.5L171.5,357.5L169.3,355.0L166.4,353.8L164.2,350.6L160.5,341.0L159.1,340.4Z","ICA":"M259.0,601.1L252.0,605.6L250.9,609.4L246.8,615.2L242.3,612.1L243.0,609.7L240.6,608.5L241.1,606.6L238.8,604.0L235.1,602.9L232.2,597.2L229.9,595.8L229.8,593.8L215.9,585.6L213.5,583.2L212.9,579.5L211.2,577.8L211.3,575.5L205.0,570.8L205.9,568.3L204.5,565.6L201.1,562.4L198.8,563.0L199.7,557.0L199.1,553.1L194.6,552.7L195.6,548.6L198.5,548.0L198.3,549.8L199.9,550.9L202.4,541.8L202.7,533.0L200.5,528.9L202.0,528.2L204.1,523.7L209.7,519.3L212.7,515.5L218.0,518.3L219.6,516.6L221.0,517.4L223.2,516.7L225.4,514.4L224.9,518.1L222.2,518.8L221.3,520.3L222.3,521.8L221.8,527.5L218.5,529.7L217.9,532.1L221.6,532.7L222.5,533.6L228.4,532.2L229.8,530.6L231.3,533.3L229.4,540.8L230.5,542.2L228.3,547.5L228.9,549.0L227.4,549.9L228.1,551.9L232.5,552.9L236.5,557.0L240.5,556.6L239.5,558.1L243.1,559.3L245.4,557.7L247.3,561.7L246.1,565.1L248.1,567.7L246.0,569.1L244.2,573.3L245.7,574.0L247.3,581.7L251.3,581.1L253.8,578.6L255.5,581.3L255.7,585.2L259.3,587.8L259.7,590.7L261.7,590.5L262.9,593.4L262.9,599.0Z","JUNIN":"M266.5,431.6L269.1,433.1L269.4,435.0L271.5,435.3L274.4,437.4L285.5,434.6L288.9,434.9L290.0,440.0L294.6,441.0L294.9,433.3L296.1,432.0L296.4,427.1L298.7,424.5L306.5,429.5L306.0,433.5L307.2,437.0L309.5,437.8L310.8,444.2L310.4,447.3L309.5,448.0L312.0,450.6L309.6,454.1L310.8,456.5L306.5,459.0L304.6,461.7L305.9,464.7L305.8,468.8L309.2,470.5L311.2,473.1L311.3,475.0L312.9,476.2L312.5,478.1L314.3,480.9L311.0,481.9L310.0,484.3L305.9,486.6L305.3,490.6L303.4,490.7L300.6,486.2L296.9,484.3L289.9,485.2L285.2,486.9L284.3,488.9L281.7,488.1L278.4,485.1L276.4,484.7L275.2,481.4L271.1,476.8L264.5,474.8L260.8,477.8L259.6,477.1L256.1,478.3L252.4,476.3L247.8,475.9L246.7,477.8L247.7,482.3L246.8,484.9L244.1,489.2L241.2,491.3L241.2,494.1L238.7,494.3L235.4,497.2L233.2,500.8L230.3,501.6L228.4,500.5L226.8,501.3L227.1,498.2L228.5,496.3L227.4,489.0L223.5,483.2L224.5,480.0L222.3,477.1L219.4,477.8L217.1,476.0L209.6,474.8L208.1,473.3L208.2,471.1L202.2,464.4L202.8,459.0L201.4,457.8L198.9,458.9L195.5,455.5L195.2,453.0L191.4,446.9L189.8,439.8L190.8,438.7L194.5,438.2L197.7,438.8L198.1,440.5L199.8,441.2L200.7,437.6L199.2,432.1L200.0,432.0L205.7,439.5L209.0,438.6L209.7,437.0L207.4,434.2L205.4,433.6L210.5,427.9L213.3,430.4L215.8,429.8L216.6,430.6L218.6,428.1L220.8,427.5L222.3,428.5L226.4,427.5L227.0,425.0L230.3,425.4L231.5,426.5L230.7,429.1L231.3,431.2L233.6,429.4L237.1,429.7L239.3,428.1L240.0,425.8L242.1,423.7L244.9,424.3L246.7,421.7L249.0,422.2L250.5,425.0L251.4,424.4L256.3,426.3L257.9,428.4L259.1,428.1Z","LA LIBERTAD":"M105.9,353.8L105.6,351.6L101.3,346.0L102.2,343.5L102.0,340.4L100.6,337.8L94.4,332.5L95.9,330.2L92.4,323.6L87.1,318.0L79.7,312.2L73.5,303.7L74.7,302.9L74.1,301.1L68.6,291.8L69.4,290.8L67.8,285.9L64.6,282.4L72.3,274.2L73.9,273.2L76.0,273.6L79.1,276.4L79.8,281.2L81.3,283.0L80.7,286.3L78.2,288.7L84.4,291.1L85.8,292.8L89.3,294.1L90.2,299.2L92.2,301.6L93.4,301.5L96.3,294.6L98.1,292.7L101.3,291.3L105.2,291.8L106.5,293.0L105.7,296.4L106.7,297.1L111.9,297.4L114.9,294.6L117.1,295.2L117.2,298.2L116.2,300.4L118.3,303.2L119.4,303.0L120.6,305.3L122.4,305.5L126.7,301.3L128.1,303.0L131.4,302.3L136.4,298.6L137.4,295.8L141.5,293.9L138.7,290.9L138.0,287.7L131.3,274.2L134.2,274.8L136.0,273.8L140.8,273.9L142.6,279.6L145.4,281.3L146.9,284.0L145.2,284.9L145.7,289.5L146.7,292.6L150.0,295.4L149.6,298.5L151.6,303.2L149.9,305.5L153.3,307.7L154.7,311.2L155.9,311.5L154.7,314.8L155.5,317.3L159.2,317.5L161.4,315.7L170.0,317.2L171.3,319.6L174.4,321.9L173.7,323.8L174.6,326.4L174.2,328.1L171.7,330.9L167.4,331.3L162.7,334.5L160.3,333.8L158.2,336.3L155.0,334.3L152.6,328.5L146.9,321.3L145.2,317.1L142.4,318.0L135.3,318.2L133.9,323.0L130.6,324.1L126.7,327.5L125.8,332.2L122.7,337.3L123.7,339.0L121.6,341.4L117.3,342.0L113.6,344.5L110.9,345.2L109.0,346.7L108.0,352.9Z","LAMBAYEQUE":"M27.7,250.4L39.5,233.5L44.5,231.4L47.2,231.2L52.6,225.8L54.5,216.4L56.2,215.5L58.2,217.1L57.7,218.3L59.0,221.6L60.8,221.6L63.6,225.3L62.8,229.2L66.9,228.8L68.2,233.2L72.2,232.3L75.3,234.4L81.4,235.7L83.0,237.8L81.1,241.4L81.9,244.6L77.9,247.7L75.2,247.9L74.0,251.4L75.9,257.1L77.4,257.4L80.2,262.4L82.8,262.3L83.4,263.2L86.3,263.5L87.1,266.5L79.6,271.4L80.1,275.3L79.1,276.4L76.0,273.6L73.9,273.2L64.6,282.4L64.9,280.3L55.1,270.3L52.9,265.3L45.4,259.7Z","LIMA":"M174.5,406.0L176.4,410.1L178.3,410.8L179.8,413.6L181.6,414.5L182.5,418.8L184.3,421.0L185.2,426.5L187.3,429.8L187.9,433.8L187.3,435.6L190.8,438.7L189.8,439.8L191.4,446.9L195.2,453.0L195.5,455.5L198.9,458.9L201.4,457.8L202.8,459.0L202.2,464.4L208.2,471.1L208.1,473.3L209.6,474.8L213.1,474.8L219.4,477.8L222.3,477.1L224.5,480.0L223.5,483.2L227.4,489.0L228.5,496.3L227.1,498.2L226.8,501.3L227.9,502.9L226.9,504.3L229.6,506.8L228.7,508.6L225.5,510.4L224.6,512.4L225.4,514.4L223.2,516.7L221.0,517.4L219.6,516.6L218.0,518.3L212.7,515.5L209.7,519.3L204.1,523.7L202.0,528.2L200.5,528.9L190.9,517.1L189.3,509.3L185.1,505.4L183.7,500.8L178.7,496.0L179.5,491.3L177.2,488.2L169.3,483.6L169.5,480.8L166.4,478.6L167.5,476.9L166.1,473.7L167.2,471.4L165.8,468.2L163.4,468.5L164.1,464.9L162.2,460.8L159.7,458.8L158.7,455.7L156.1,453.3L145.4,447.4L145.4,443.8L147.4,442.5L144.6,435.6L144.8,433.0L135.8,419.6L137.9,417.8L140.3,417.9L139.3,414.4L140.8,412.3L141.0,407.9L143.4,407.9L147.2,410.3L143.8,412.3L141.7,417.6L145.3,416.2L145.5,418.9L148.0,418.4L148.0,424.2L151.2,424.9L154.4,424.3L155.2,421.5L158.5,417.8L163.2,417.2L163.9,413.6L167.9,408.6L169.8,408.1L170.5,406.4L172.1,407.3Z","LORETO":"M289.8,296.6L287.5,293.2L282.0,289.6L276.6,289.3L269.3,285.9L263.7,295.2L263.7,297.7L266.6,301.9L266.1,303.1L268.8,306.2L266.6,307.8L264.3,312.7L260.4,314.4L258.7,316.6L253.7,318.4L250.4,313.9L248.3,313.1L244.0,314.3L242.4,315.8L241.2,320.2L240.0,321.3L238.3,320.1L232.7,321.8L229.8,326.7L229.8,329.0L232.5,330.8L232.3,332.5L228.1,333.7L226.0,331.5L224.1,331.5L221.8,332.6L221.4,334.6L218.9,334.8L218.9,336.9L216.8,341.1L214.5,341.5L212.3,343.7L211.0,340.5L212.3,331.1L210.8,328.0L212.8,327.5L213.6,325.3L212.2,319.1L216.3,317.5L216.9,314.1L215.8,312.0L211.5,313.5L208.5,306.9L206.2,304.1L206.6,297.6L203.6,295.0L201.7,291.4L202.5,288.6L201.8,287.7L203.6,286.0L204.5,283.4L207.8,281.7L209.8,278.4L209.8,275.2L208.2,273.1L209.8,271.1L208.2,267.8L211.6,266.9L216.4,267.3L219.3,269.5L222.1,270.1L223.3,268.4L224.7,269.1L229.9,266.1L229.6,255.2L228.0,249.4L230.3,246.2L230.4,243.7L228.9,242.2L227.1,235.8L225.4,236.5L224.8,238.9L222.8,239.4L221.4,241.1L217.5,239.6L216.7,241.1L212.9,241.0L211.6,239.4L208.9,239.6L205.2,242.6L201.4,242.2L197.6,239.0L195.5,234.6L193.9,233.7L188.6,236.5L180.7,235.8L180.7,233.8L177.9,230.2L177.2,225.5L175.2,225.6L170.9,222.4L169.1,222.7L161.6,219.6L157.4,219.9L156.2,218.6L152.5,219.1L148.7,212.8L147.8,214.3L143.3,212.3L143.4,206.6L141.6,204.4L143.3,202.5L138.3,199.2L138.2,197.2L140.8,194.1L139.4,186.6L144.2,181.3L144.9,176.9L147.6,175.2L148.4,171.1L147.7,166.4L149.5,157.5L148.3,151.4L145.0,147.7L146.5,144.9L146.4,142.0L140.7,135.1L140.1,133.1L138.9,116.3L185.3,100.7L208.4,82.5L226.7,59.5L228.4,57.0L234.4,35.2L237.0,36.9L241.1,36.8L240.9,32.6L238.9,27.5L240.7,20.2L234.4,15.6L228.7,5.6L225.6,6.0L225.6,2.9L227.4,3.7L229.7,3.1L233.7,5.2L237.6,4.6L242.4,0.0L250.7,4.5L252.3,7.1L255.6,7.7L257.0,6.1L259.0,7.3L260.3,11.9L266.4,14.1L268.2,16.8L272.5,18.4L274.7,22.6L274.4,24.2L278.5,31.9L278.6,37.2L285.4,39.8L287.3,39.7L291.2,43.1L292.5,42.7L294.7,47.1L301.7,47.3L304.1,48.2L304.4,50.4L309.7,58.5L307.4,65.1L308.8,66.8L310.4,67.0L311.8,69.1L320.5,68.1L322.6,71.8L324.1,72.4L323.9,78.0L324.8,79.1L323.4,84.6L321.9,86.3L325.9,89.8L325.9,91.4L330.0,90.9L330.3,92.9L334.4,94.6L337.7,92.7L340.7,93.4L344.5,91.9L347.5,94.2L353.0,95.4L353.5,96.7L356.5,95.9L357.8,94.5L359.9,95.0L366.1,90.6L367.6,92.0L369.5,91.5L370.9,89.5L372.6,89.7L374.6,84.9L375.9,85.5L378.2,83.0L379.5,86.4L381.3,85.4L389.2,88.1L392.8,92.8L395.0,92.2L395.5,91.0L398.3,90.7L400.0,92.4L402.2,88.7L405.4,88.1L407.5,85.6L410.3,87.4L412.2,86.1L413.9,88.9L416.2,89.0L417.3,90.4L420.6,91.4L422.2,93.1L421.7,95.8L423.3,96.5L428.2,95.4L429.7,98.0L432.8,96.7L433.7,100.2L436.1,99.0L437.8,100.1L438.3,102.8L442.8,103.4L444.3,104.4L444.5,107.4L418.9,148.1L427.3,151.5L433.3,148.5L436.0,150.0L448.7,164.6L448.9,167.5L447.9,169.6L446.2,170.4L444.1,169.2L443.8,167.7L440.7,167.4L440.8,169.0L439.8,170.5L435.9,165.5L435.3,162.7L429.8,161.6L428.5,163.4L426.2,161.8L422.6,164.1L421.5,161.4L419.5,163.8L417.4,162.8L414.7,164.2L414.2,166.2L412.8,166.5L412.3,169.1L409.5,171.3L400.1,172.2L399.1,171.3L397.1,173.3L392.2,173.2L390.9,174.8L388.6,173.6L383.2,177.3L378.3,175.5L373.3,177.2L368.7,181.2L366.5,181.6L363.9,184.4L353.1,189.4L351.6,192.0L347.5,193.3L342.2,198.5L339.3,198.2L333.0,202.6L333.8,207.5L330.2,214.4L330.2,222.0L326.3,227.6L322.6,230.4L318.7,240.9L324.2,253.4L320.7,258.2L308.0,262.5L300.5,269.0L298.5,273.0L298.5,277.8L297.1,279.8L300.3,284.4L301.1,287.2L300.1,288.9L296.3,288.8L294.6,290.8L292.1,289.7L291.4,291.0L292.6,294.3L291.4,296.6Z","MADRE DE DIOS":"M431.6,523.6L425.2,522.0L423.7,520.0L420.9,519.4L417.0,520.2L413.7,518.5L410.6,520.3L405.8,526.7L402.7,525.3L400.8,519.6L400.6,515.1L395.6,513.4L393.5,511.1L391.1,511.5L385.7,504.0L383.8,503.7L380.0,505.2L378.0,507.6L375.5,505.5L368.9,503.0L369.7,501.8L368.7,498.8L365.2,496.1L365.6,493.2L369.0,491.5L369.1,488.3L366.7,486.1L363.8,485.0L364.3,478.8L357.4,477.6L357.8,475.7L356.8,474.4L354.7,474.1L354.9,469.6L352.6,468.4L353.4,466.7L351.1,463.7L355.6,459.1L356.5,452.6L358.2,450.6L360.2,445.7L360.1,443.4L363.2,439.4L360.7,437.8L360.8,435.6L362.9,434.8L366.0,435.6L367.4,434.7L379.1,435.0L386.5,433.2L393.4,433.2L396.7,429.0L397.3,426.5L398.7,425.6L398.4,422.6L399.7,418.3L402.4,415.2L406.5,414.2L408.8,408.6L414.7,405.3L419.1,401.4L419.0,400.4L421.3,398.2L420.6,393.9L422.7,391.7L422.7,435.1L426.1,432.5L430.2,436.7L434.8,438.0L439.1,437.3L443.2,434.7L450.8,431.9L455.3,432.3L457.2,433.7L462.8,432.8L464.2,433.8L482.3,462.6L500.0,495.6L498.5,499.0L496.9,500.1L497.5,502.1L496.6,504.7L492.9,508.2L492.8,510.1L491.4,511.2L491.4,516.0L460.8,529.6L431.0,520.4Z","MOQUEGUA":"M402.0,713.2L392.8,707.4L394.0,705.5L391.9,695.3L388.1,691.0L395.5,683.1L394.1,680.1L392.3,680.1L390.1,673.7L390.7,668.5L392.9,667.7L394.5,669.0L396.1,667.9L397.8,657.3L404.4,656.9L407.8,658.5L409.3,657.0L408.0,650.8L413.2,648.0L412.4,642.0L413.1,640.4L414.9,640.3L414.6,637.2L419.1,639.4L421.5,637.7L424.8,637.6L426.2,639.2L430.7,641.2L433.6,651.3L431.8,653.9L433.8,655.0L435.0,657.7L437.9,658.9L440.0,661.1L440.3,663.1L443.5,665.0L445.1,663.9L446.9,665.1L447.1,668.1L443.3,671.5L443.2,674.7L441.1,676.7L437.2,677.3L436.7,675.2L438.8,671.3L434.8,669.9L429.5,672.7L428.6,677.0L429.2,682.6L427.5,683.0L426.1,686.2L422.9,688.1L419.9,688.5L417.2,694.9L417.9,695.8L412.2,702.2L410.9,707.6L407.7,707.3L403.4,710.4Z","PASCO":"M199.2,432.1L200.7,437.6L199.8,441.2L198.1,440.5L197.7,438.8L190.8,438.7L187.3,435.6L187.9,433.8L187.3,429.8L185.2,426.5L184.3,421.0L182.5,418.8L181.6,414.5L182.7,412.8L190.8,410.2L191.6,408.6L197.0,406.5L198.0,411.3L199.5,409.9L201.4,410.0L205.1,412.2L207.1,412.4L207.9,413.7L211.2,414.2L213.2,411.3L213.2,409.3L215.9,407.1L216.5,405.4L221.9,403.3L223.0,396.9L225.6,395.9L226.4,393.1L228.0,394.4L230.9,394.0L235.1,389.8L238.3,389.8L238.8,389.0L237.7,386.3L240.2,386.4L243.3,388.6L245.4,388.9L247.3,387.8L249.7,388.5L251.9,385.4L257.4,384.2L257.3,382.5L260.1,377.9L259.5,376.0L260.4,373.8L262.4,372.1L266.0,374.8L266.4,377.8L269.5,378.7L270.0,383.1L271.5,386.2L271.3,389.8L272.8,391.1L272.4,394.6L273.3,397.8L274.6,399.5L276.2,399.4L277.1,401.6L280.0,402.4L280.3,406.2L278.2,410.0L279.0,413.2L280.5,413.1L283.9,419.3L282.6,420.6L280.0,420.5L278.0,422.1L274.3,425.4L273.9,427.6L270.0,428.6L269.0,430.3L266.5,431.6L264.9,431.3L263.5,429.8L257.9,428.4L256.3,426.3L251.4,424.4L250.5,425.0L249.0,422.2L246.7,421.7L244.9,424.3L242.1,423.7L240.0,425.8L239.3,428.1L237.1,429.7L233.6,429.4L231.3,431.2L230.7,429.1L231.5,426.5L230.3,425.4L227.0,425.0L226.4,427.5L222.3,428.5L220.8,427.5L218.6,428.1L216.6,430.6L215.8,429.8L213.3,430.4L210.5,427.9L205.4,433.6L202.7,433.5L201.4,431.7Z","PIURA":"M83.6,194.6L80.2,200.4L76.9,203.5L78.1,205.2L77.7,207.4L78.9,208.5L81.1,216.5L76.1,217.3L77.0,220.0L76.0,225.7L78.7,231.4L75.3,234.4L72.2,232.3L68.2,233.2L66.9,228.8L62.8,229.2L63.6,225.3L60.8,221.6L59.0,221.6L57.7,218.3L58.2,217.1L56.2,215.5L54.5,216.4L52.6,225.8L47.2,231.2L44.5,231.4L39.5,233.5L27.7,250.4L20.9,247.1L9.3,238.9L7.1,234.9L7.1,231.2L10.2,227.1L12.1,228.9L15.2,229.5L17.2,228.1L18.4,225.7L18.8,221.2L14.6,212.7L10.9,209.1L8.7,208.5L5.3,204.4L7.7,198.8L9.4,199.2L10.6,197.5L9.5,194.7L0.0,183.4L1.8,177.2L1.0,175.5L2.4,173.6L3.6,166.3L11.3,159.9L14.1,161.4L14.7,163.3L17.6,164.0L24.8,163.8L27.8,165.6L33.2,159.7L34.7,161.4L35.3,164.2L39.4,165.2L34.5,171.7L35.1,174.5L37.0,175.6L41.0,173.6L44.7,170.1L45.3,168.4L48.3,167.9L52.7,171.4L57.5,172.8L58.7,174.9L60.5,175.9L67.1,173.8L69.6,176.8L72.2,177.0L72.6,181.2L76.4,189.3L81.5,194.7Z","PUNO":"M489.6,654.7L489.6,647.7L493.7,651.2L493.7,652.4ZM461.1,691.1L459.0,690.6L457.5,691.4L455.3,689.0L452.8,689.3L445.3,684.5L445.1,681.5L441.1,676.7L443.2,674.7L443.3,671.5L447.1,668.1L446.9,665.1L445.1,663.9L443.5,665.0L440.3,663.1L440.0,661.1L437.9,658.9L435.0,657.7L433.8,655.0L431.8,653.9L433.6,651.3L430.7,641.2L426.2,639.2L424.8,637.6L421.5,637.7L419.1,639.4L416.6,638.8L414.6,637.2L410.0,629.3L411.4,626.3L410.7,623.5L407.1,620.2L406.9,617.1L407.7,615.7L405.9,613.7L407.0,611.2L409.3,609.0L408.0,607.3L408.9,605.9L407.3,596.0L408.1,594.9L408.4,587.5L406.9,586.5L405.4,587.1L403.0,583.5L407.4,579.7L408.9,574.5L408.0,572.9L412.2,567.4L411.4,565.7L412.7,563.3L415.0,561.4L415.5,559.3L412.9,557.5L414.1,550.7L416.6,548.8L418.5,549.4L419.3,548.4L417.9,545.8L418.7,542.7L421.1,542.4L422.6,540.5L425.5,539.1L425.8,537.1L429.1,534.0L429.5,531.8L431.1,530.9L431.4,528.5L430.3,526.3L431.6,523.6L431.0,520.4L460.8,529.6L491.4,516.0L492.5,525.8L486.6,542.2L484.0,542.4L483.8,543.7L487.3,546.6L487.1,547.6L489.6,548.8L487.1,552.1L487.2,555.5L490.5,558.1L493.2,565.3L487.9,565.3L485.8,569.2L486.9,571.6L480.8,577.3L480.4,580.0L477.7,580.1L477.3,583.1L476.2,584.2L477.5,586.6L472.4,589.0L472.1,595.1L475.1,601.0L481.2,606.7L476.6,612.3L476.4,616.3L474.9,615.0L473.3,619.1L469.2,616.9L463.9,611.6L462.8,612.2L458.8,606.7L457.6,606.9L455.9,609.8L454.2,608.9L451.1,609.2L450.8,611.7L449.2,613.4L452.4,619.9L456.0,624.1L456.7,627.0L455.0,626.8L453.0,625.2L453.0,623.3L451.1,621.4L448.4,625.8L446.2,625.4L445.6,626.7L446.0,629.3L448.4,632.0L451.5,633.6L453.9,629.3L456.1,631.2L456.0,633.8L459.9,636.3L464.2,636.4L468.5,637.8L469.7,640.0L466.5,644.2L466.9,646.6L469.5,645.4L472.2,648.3L476.9,649.2L480.6,648.5L484.2,646.2L487.3,648.6L484.4,649.7L485.5,651.7L485.5,654.7L483.1,657.1L486.5,665.1L479.7,668.0L477.7,672.5L470.8,680.2L471.6,682.2L464.4,685.8ZM451.3,605.6L449.6,603.4L448.6,604.2L446.1,603.4L445.1,601.7L442.3,604.0L448.8,606.1Z","SAN MARTIN":"M210.8,328.0L206.8,328.6L205.1,333.7L205.6,341.3L203.6,345.3L201.1,346.9L199.2,338.1L197.4,336.0L197.0,332.2L193.8,332.8L191.8,337.8L188.8,335.4L182.7,336.3L177.4,335.7L176.8,336.9L174.1,337.9L168.8,337.2L165.5,332.7L167.4,331.3L171.7,330.9L174.2,328.1L174.6,326.4L173.7,323.8L174.4,321.9L171.3,319.6L170.0,317.2L166.1,316.1L161.4,315.7L159.2,317.5L155.5,317.3L154.7,314.8L155.9,311.5L154.7,311.2L153.3,307.7L149.9,305.5L151.6,303.2L149.6,298.5L150.0,295.4L146.7,292.6L145.7,289.5L145.2,284.9L146.9,284.0L145.4,281.3L142.6,279.6L140.8,273.9L142.2,271.1L140.7,267.7L141.3,262.0L143.4,262.6L146.6,259.9L149.3,262.5L155.7,263.3L153.5,259.6L155.2,259.5L157.5,256.4L157.9,254.2L160.0,251.8L159.4,248.8L160.5,248.6L162.0,250.7L164.0,250.7L165.5,247.6L162.9,244.8L162.0,241.5L157.1,240.2L155.1,237.2L153.6,238.0L151.9,235.7L149.7,238.1L144.4,234.8L145.0,233.1L144.0,230.1L140.6,228.5L140.2,223.1L141.7,220.0L140.5,217.3L140.4,213.3L141.4,212.1L144.3,212.2L147.8,214.3L148.7,212.8L152.5,219.1L156.2,218.6L157.4,219.9L161.6,219.6L169.1,222.7L170.9,222.4L175.2,225.6L177.2,225.5L177.9,230.2L180.7,233.8L180.7,235.8L188.6,236.5L193.9,233.7L195.5,234.6L197.6,239.0L201.4,242.2L205.2,242.6L208.9,239.6L211.6,239.4L212.9,241.0L216.7,241.1L217.5,239.6L221.4,241.1L222.8,239.4L224.8,238.9L225.4,236.5L227.1,235.8L228.9,242.2L230.4,243.7L230.3,246.2L228.0,249.4L229.6,255.2L229.9,266.1L224.7,269.1L223.3,268.4L222.1,270.1L219.3,269.5L216.4,267.3L211.6,266.9L208.2,267.8L209.8,271.1L208.2,273.1L209.8,275.2L209.8,278.4L207.8,281.7L204.5,283.4L203.6,286.0L201.8,287.7L202.5,288.6L201.7,291.4L203.6,295.0L206.6,297.6L206.2,304.1L208.5,306.9L211.5,313.5L215.8,312.0L216.9,314.1L216.3,317.5L212.2,319.1L213.6,325.3L212.8,327.5Z","TACNA":"M461.1,691.1L463.7,691.3L467.9,694.6L467.9,700.1L460.1,706.5L455.0,705.9L454.0,707.6L456.7,720.0L454.3,725.3L448.5,731.5L444.9,731.7L441.0,733.8L435.6,733.4L432.1,735.2L420.1,727.3L414.8,722.3L412.2,721.2L411.6,719.1L407.0,715.5L403.6,715.1L402.0,713.2L403.4,710.4L407.7,707.3L410.9,707.6L412.2,702.2L417.9,695.8L417.2,694.9L419.9,688.5L422.9,688.1L426.1,686.2L427.5,683.0L429.2,682.6L428.6,677.0L429.5,672.7L434.8,669.9L438.8,671.3L436.7,675.2L437.2,677.3L441.1,676.7L445.1,681.5L445.3,684.5L452.8,689.3L455.3,689.0L457.5,691.4L459.0,690.6Z","TUMBES":"M33.2,159.7L27.8,165.6L24.8,163.8L17.6,164.0L14.7,163.3L14.1,161.4L11.3,159.9L13.4,155.8L19.5,151.5L21.0,146.9L22.7,145.3L29.4,142.0L32.5,137.0L37.4,136.4L40.9,133.0L43.7,134.4L42.9,135.8L44.9,140.5L46.9,153.0L42.9,154.7L40.6,157.1L38.1,155.7L35.4,156.0Z","UCAYALI":"M422.7,391.7L420.6,393.9L421.3,398.2L419.0,400.4L419.1,401.4L414.7,405.3L408.8,408.6L406.5,414.2L402.4,415.2L399.7,418.3L398.4,422.6L398.7,425.6L397.3,426.5L396.7,429.0L393.4,433.2L386.5,433.2L379.1,435.0L367.4,434.7L366.0,435.6L362.9,434.8L360.8,435.6L360.7,437.8L363.2,439.4L360.1,443.4L360.2,445.7L358.6,449.0L355.9,447.5L346.9,452.6L343.9,452.4L338.9,449.1L336.7,450.6L330.5,448.4L331.0,446.5L329.8,445.8L329.0,443.1L327.5,445.8L315.5,447.7L312.0,450.6L309.5,448.0L310.4,447.3L310.8,444.2L309.5,437.8L307.2,437.0L306.0,433.5L306.5,429.5L298.7,424.5L296.4,427.1L296.1,432.0L294.9,433.3L294.6,441.0L290.0,440.0L288.9,434.9L285.5,434.6L274.4,437.4L271.5,435.3L269.4,435.0L269.1,433.1L266.5,431.6L269.0,430.3L270.0,428.6L273.9,427.6L274.3,425.4L280.0,420.5L282.6,420.6L283.9,419.3L280.5,413.1L279.0,413.2L278.2,410.0L280.3,406.2L280.0,402.4L277.1,401.6L276.2,399.4L274.6,399.5L273.3,397.8L272.4,394.6L272.8,391.1L271.3,389.8L271.5,386.2L270.0,383.1L269.5,378.7L266.4,377.8L266.0,374.8L262.4,372.1L262.5,370.8L265.9,367.1L263.8,359.8L262.4,358.8L265.1,347.8L268.1,346.1L267.5,338.4L264.7,337.0L255.7,341.5L255.6,345.3L252.0,349.3L252.3,352.2L250.5,353.1L247.9,351.2L244.0,353.9L243.7,356.6L240.3,359.3L241.4,364.2L238.5,367.4L231.8,366.9L230.2,370.1L227.5,371.0L223.2,370.9L218.3,362.5L217.8,359.9L215.1,355.9L212.3,343.7L214.5,341.5L216.8,341.1L218.9,336.9L218.9,334.8L221.4,334.6L221.8,332.6L224.1,331.5L226.0,331.5L228.1,333.7L232.3,332.5L232.5,330.8L229.8,329.0L229.8,326.7L232.7,321.8L238.3,320.1L240.0,321.3L241.2,320.2L242.4,315.8L244.0,314.3L248.3,313.1L250.4,313.9L253.7,318.4L258.7,316.6L260.4,314.4L264.3,312.7L266.6,307.8L268.8,306.2L266.1,303.1L266.6,301.9L263.7,297.7L263.7,295.2L269.3,285.9L276.6,289.3L282.0,289.6L287.5,293.2L287.8,294.6L293.5,299.3L293.0,300.7L296.9,303.7L300.4,304.9L301.9,307.2L301.8,309.5L298.3,311.6L302.2,315.6L303.3,315.4L305.5,320.2L305.1,321.7L306.3,324.9L307.8,326.1L307.1,329.0L313.8,333.9L315.5,334.1L315.0,339.2L318.7,342.7L322.0,343.0L324.1,347.8L327.1,351.7L328.5,351.7L330.6,356.2L330.9,358.7L330.0,360.8L326.0,364.1L322.4,369.3L321.1,369.5L320.7,371.5L339.7,371.5L347.1,374.3L352.0,374.1L356.9,376.7L356.6,379.1L358.3,381.3L357.8,383.5L359.5,386.2L362.0,386.9L362.1,391.2L360.9,395.0L392.7,395.0L393.9,393.7L395.7,394.7L399.9,392.6L401.2,389.9L405.5,387.6L407.5,387.7L408.5,385.4L410.4,384.7L412.7,381.6L415.4,380.7L417.3,377.8L424.7,372.2L426.6,374.7L425.6,376.4L423.6,376.9L423.3,379.3L426.1,384.0L425.7,385.6L422.8,387.2Z"}}</script>
+<!-- Datos de respaldo (se usan si la API no responde) -->
+<script id="datos-muestra" type="application/json">{"fuente": "CDC-MINSA / DGE - Sala situacional diaria de dengue", "url": "https://app7.dge.gob.pe/maps2/sala_diaria_dengue.html", "corte": {"fecha": "01-12-2026", "hora": "08:00"}, "extraido_en": "2026-12-02T19:00:00Z", "nacional": {"nombre": "Nacional", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 135833, "casos_confirmados": 93050, "casos_probables": 42783, "fallecidos_por_dengue": 143, "fallecidos_en_investigacion": 51, "estimacion_de_recuperados": 126871}, "tendencia_semanal": {"categorias": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53"], "series": [{"nombre": "2023", "valores": [1504, 1385, 1722, 1623, 1759, 1989, 2128, 2325, 2336, 2385, 2838, 3616, 3955, 4221, 6306, 7333, 8385, 11348, 14508, 19269, 17311, 17274, 15031, 12809, 10484, 8317, 7731, 7197, 6342, 4765, 4987, 4656, 3982, 3570, 3110, 2846, 2537, 2096, 1893, 1775, 1605, 1574, 1409, 1387, 1556, 1530, 1590, 1539, 1364, 1253, 1119, 1067, null]}, {"nombre": "2024", "valores": [1623, 1751, 2212, 2734, 3818, 5350, 7485, 10442, 13865, 15274, 18037, 18440, 17586, 21628, 21182, 21351, 17155, 14917, 12189, 9352, 6558, 4148, 2828, 2054, 1623, 990, 904, 695, 525, 391, 424, 413, 440, 444, 402, 469, 432, 427, 356, 480, 419, 474, 604, 681, 824, 969, 1133, 975, 1069, 1044, 1005, 940, null]}, {"nombre": "2025", "valores": [892, 1191, 1378, 1350, 1296, 1284, 1091, 1061, 983, 1150, 1232, 1315, 1389, 1782, 1779, 1541, 1484, 1145, 1112, 911, 700, 610, 577, 459, 475, 400, 408, 332, 309, 225, 242, 249, 235, 215, 220, 244, 206, 269, 205, 210, 216, 222, 202, 205, 288, 300, 336, 298, 304, 377, 325, 287, 337]}, {"nombre": "2026 Conf.", "valores": [426, 460, 465, 463, 484, 655, 572, 580, 704, 758, 898, 978, 1025, 1332, 1559, 1754, 1444, 1532, 1734, 1795, 1776, 1782, 1761, 1681, 1456, 1477, 1572, 1535, 1414, 1601, 1910, 2100, 2190, 2103, 2290, 2540, 2649, 2804, 3434, 3622, 4082, 4727, 5058, 5573, 5568, 4942, 1770, 15, null, null, null, null, null]}, {"nombre": "2026 Prob.", "valores": [1, 4, 9, 10, 8, 14, 18, 23, 24, 23, 27, 19, 24, 25, 30, 30, 28, 34, 43, 37, 37, 50, 56, 65, 37, 37, 43, 46, 59, 48, 89, 110, 176, 406, 515, 547, 683, 786, 952, 1196, 1822, 2514, 3496, 5894, 7596, 8727, 6206, 159, null, null, null, null, null]}]}, "por_departamento": [{"Departamento": "AMAZONAS", "Total de casos": 3547, "Incidencia x 100 mil": 810.81, "Total de fallecidos": 6, "Letalidad (%)": 0.17}, {"Departamento": "ANCASH", "Total de casos": 5295, "Incidencia x 100 mil": 440.73, "Total de fallecidos": 10, "Letalidad (%)": 0.19}, {"Departamento": "APURIMAC", "Total de casos": 12, "Incidencia x 100 mil": 2.86, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "AREQUIPA", "Total de casos": 6, "Incidencia x 100 mil": 0.36, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "AYACUCHO", "Total de casos": 86, "Incidencia x 100 mil": 12.94, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "CAJAMARCA", "Total de casos": 1275, "Incidencia x 100 mil": 88.25, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "CALLAO", "Total de casos": 715, "Incidencia x 100 mil": 57.7, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "CUSCO", "Total de casos": 890, "Incidencia x 100 mil": 63.55, "Total de fallecidos": 3, "Letalidad (%)": 0.34}, {"Departamento": "DIRIS LIMA CENTRO", "Total de casos": 2457, "Incidencia x 100 mil": 83.59, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "DIRIS LIMA ESTE", "Total de casos": 864, "Incidencia x 100 mil": 48.17, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "DIRIS LIMA NORTE", "Total de casos": 6645, "Incidencia x 100 mil": 205.48, "Total de fallecidos": 7, "Letalidad (%)": 0.11}, {"Departamento": "DIRIS LIMA SUR", "Total de casos": 3274, "Incidencia x 100 mil": 126.32, "Total de fallecidos": 1, "Letalidad (%)": 0.03}, {"Departamento": "HUANUCO", "Total de casos": 2009, "Incidencia x 100 mil": 272.08, "Total de fallecidos": 1, "Letalidad (%)": 0.05}, {"Departamento": "ICA", "Total de casos": 1067, "Incidencia x 100 mil": 97.58, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "JUNIN", "Total de casos": 2581, "Incidencia x 100 mil": 187.59, "Total de fallecidos": 3, "Letalidad (%)": 0.12}, {"Departamento": "LA LIBERTAD", "Total de casos": 27946, "Incidencia x 100 mil": 1287.43, "Total de fallecidos": 31, "Letalidad (%)": 0.11}, {"Departamento": "LAMBAYEQUE", "Total de casos": 23106, "Incidencia x 100 mil": 1669.94, "Total de fallecidos": 58, "Letalidad (%)": 0.25}, {"Departamento": "LIMA REGIÓN", "Total de casos": 766, "Incidencia x 100 mil": 74.17, "Total de fallecidos": 1, "Letalidad (%)": 0.13}, {"Departamento": "LORETO", "Total de casos": 5455, "Incidencia x 100 mil": 510.72, "Total de fallecidos": 6, "Letalidad (%)": 0.11}, {"Departamento": "MADRE DE DIOS", "Total de casos": 3811, "Incidencia x 100 mil": 1790.25, "Total de fallecidos": 11, "Letalidad (%)": 0.29}, {"Departamento": "MOQUEGUA****", "Total de casos": 1, "Incidencia x 100 mil": 0.49, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "PASCO", "Total de casos": 1459, "Incidencia x 100 mil": 552.35, "Total de fallecidos": 3, "Letalidad (%)": 0.21}, {"Departamento": "PIURA", "Total de casos": 22538, "Incidencia x 100 mil": 1026.82, "Total de fallecidos": 23, "Letalidad (%)": 0.1}, {"Departamento": "PUNO", "Total de casos": 28, "Incidencia x 100 mil": 2.33, "Total de fallecidos": 0, "Letalidad (%)": 0}, {"Departamento": "SAN MARTIN", "Total de casos": 11319, "Incidencia x 100 mil": 1181.43, "Total de fallecidos": 19, "Letalidad (%)": 0.17}, {"Departamento": "TUMBES", "Total de casos": 3434, "Incidencia x 100 mil": 1023.96, "Total de fallecidos": 2, "Letalidad (%)": 0.06}, {"Departamento": "UCAYALI", "Total de casos": 5247, "Incidencia x 100 mil": 794.84, "Total de fallecidos": 9, "Letalidad (%)": 0.17}, {"Departamento": "TOTAL", "Total de casos": 135833, "Incidencia x 100 mil": 392.08, "Total de fallecidos": 194, "Letalidad (%)": 0.14}], "por_sexo": [{"Sexo": "Femenino", "Casos total": 73063, "Fallecidos total": 119}, {"Sexo": "Masculino", "Casos total": 62770, "Fallecidos total": 75}], "por_etapa_de_vida": [{"Etapa de vida": "Niños (0 - 11 años)", "Casos total": 26653, "Fallecidos total": 40}, {"Etapa de vida": "Adolescentes (12 - 17 años)", "Casos total": 20784, "Fallecidos total": 12}, {"Etapa de vida": "Joven (18 - 29 años)", "Casos total": 28802, "Fallecidos total": 27}, {"Etapa de vida": "Adulto (30 - 59 años)", "Casos total": 48090, "Fallecidos total": 51}, {"Etapa de vida": "Adulto mayor (60 + años)", "Casos total": 11504, "Fallecidos total": 64}]}, "departamentos": {"la-libertad": {"nombre": "LA LIBERTAD", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 27946, "casos_confirmados": 18607, "casos_probables": 9339, "fallecidos_por_dengue": 22, "fallecidos_en_investigacion": 9, "estimacion_de_recuperados": 26807}}, "lambayeque": {"nombre": "LAMBAYEQUE", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 23106, "casos_confirmados": 13590, "casos_probables": 9516, "fallecidos_por_dengue": 45, "fallecidos_en_investigacion": 13, "estimacion_de_recuperados": 22001}}, "piura": {"nombre": "PIURA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 22538, "casos_confirmados": 12853, "casos_probables": 9685, "fallecidos_por_dengue": 13, "fallecidos_en_investigacion": 10, "estimacion_de_recuperados": 21153}}, "lima-metropolitana": {"nombre": "LIMA METROPOLITANA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 13240, "casos_confirmados": 7910, "casos_probables": 5330, "fallecidos_por_dengue": 6, "fallecidos_en_investigacion": 2, "estimacion_de_recuperados": 11736}}, "san-martin": {"nombre": "SAN MARTIN", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 11319, "casos_confirmados": 10532, "casos_probables": 787, "fallecidos_por_dengue": 19, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 10767}}, "loreto": {"nombre": "LORETO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 5455, "casos_confirmados": 4460, "casos_probables": 995, "fallecidos_por_dengue": 4, "fallecidos_en_investigacion": 2, "estimacion_de_recuperados": 4887}}, "ancash": {"nombre": "ANCASH", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 5295, "casos_confirmados": 4049, "casos_probables": 1246, "fallecidos_por_dengue": 3, "fallecidos_en_investigacion": 7, "estimacion_de_recuperados": 4360}}, "ucayali": {"nombre": "UCAYALI", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 5247, "casos_confirmados": 3848, "casos_probables": 1399, "fallecidos_por_dengue": 8, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 4973}}, "madre-de-dios": {"nombre": "MADRE DE DIOS", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 3811, "casos_confirmados": 2673, "casos_probables": 1138, "fallecidos_por_dengue": 11, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 3685}}, "amazonas": {"nombre": "AMAZONAS", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 3547, "casos_confirmados": 3410, "casos_probables": 137, "fallecidos_por_dengue": 6, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 3429}}, "tumbes": {"nombre": "TUMBES", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 3434, "casos_confirmados": 2126, "casos_probables": 1308, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 2, "estimacion_de_recuperados": 3258}}, "junin": {"nombre": "JUNIN", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 2581, "casos_confirmados": 2481, "casos_probables": 100, "fallecidos_por_dengue": 2, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 2406}}, "huanuco": {"nombre": "HUANUCO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 2009, "casos_confirmados": 1624, "casos_probables": 385, "fallecidos_por_dengue": 1, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 1785}}, "pasco": {"nombre": "PASCO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 1459, "casos_confirmados": 1393, "casos_probables": 66, "fallecidos_por_dengue": 1, "fallecidos_en_investigacion": 2, "estimacion_de_recuperados": 1402}}, "cajamarca": {"nombre": "CAJAMARCA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 1275, "casos_confirmados": 835, "casos_probables": 440, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 1059}}, "ica": {"nombre": "ICA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 1067, "casos_confirmados": 794, "casos_probables": 273, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 924}}, "cusco": {"nombre": "CUSCO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 890, "casos_confirmados": 742, "casos_probables": 148, "fallecidos_por_dengue": 2, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 777}}, "lima-región": {"nombre": "LIMA REGIÓN", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 766, "casos_confirmados": 563, "casos_probables": 203, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 666}}, "callao": {"nombre": "CALLAO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 715, "casos_confirmados": 450, "casos_probables": 265, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 643}}, "ayacucho": {"nombre": "AYACUCHO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 86, "casos_confirmados": 81, "casos_probables": 5, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 83}}, "puno": {"nombre": "PUNO", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 28, "casos_confirmados": 19, "casos_probables": 9, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 27}}, "apurimac": {"nombre": "APURIMAC", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 12, "casos_confirmados": 9, "casos_probables": 3, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 9}}, "arequipa": {"nombre": "AREQUIPA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 6, "casos_confirmados": 1, "casos_probables": 5, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": null}}, "moquegua": {"nombre": "MOQUEGUA", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 1, "casos_confirmados": 0, "casos_probables": 1, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 0}}}, "diris": {"diris-lima-norte": {"nombre": "DIRIS Lima Norte", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 6645, "casos_confirmados": 3668, "casos_probables": 2977, "fallecidos_por_dengue": 6, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 5969}}, "diris-lima-sur": {"nombre": "DIRIS Lima Sur", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 3274, "casos_confirmados": 1959, "casos_probables": 1315, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 1, "estimacion_de_recuperados": 2859}}, "diris-lima-centro": {"nombre": "DIRIS Lima Centro", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 2457, "casos_confirmados": 1711, "casos_probables": 746, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 2161}}, "diris-lima-este": {"nombre": "DIRIS Lima Este", "resumen": {"fecha_de_corte": "01-12-2026", "hora_de_corte_peru": "08:00", "casos_totales": 864, "casos_confirmados": 572, "casos_probables": 292, "fallecidos_por_dengue": 0, "fallecidos_en_investigacion": 0, "estimacion_de_recuperados": 747}}}}</script>
+
+<script>
+(() => {
+  // URL del JSON resumido: /api/dengue/resumen o data/dengue-resumen.json
+  const API_EXPLICITA = document.documentElement.dataset.api || new URLSearchParams(location.search).get('api') || '';
+  // Sin configuración: si la página está publicada junto a la API (p. ej. en Netlify), usa /api/dengue/resumen
+  const API = API_EXPLICITA || (/^https?:$/.test(location.protocol) ? '/api/dengue/resumen' : '');
+  const INTERVALO = 10 * 60 * 1000;
+  const _f = new Intl.NumberFormat('en-US'), _d = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  // Miles con espacio fino (como la fuente: 135 833) y punto decimal
+  const fmt = { format: (v) => _f.format(v).replace(/,/g, '\u202f') };
+  const fmtDec = { format: (v) => _d.format(v).replace(/,/g, '\u202f') };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const n = (v) => (v == null || v === '' ? '—' : fmt.format(v));
+
+  let datos = null, firma = null, zona = 'nacional';
+  const visibles = new Set(['2024', '2025', '2026 Conf.', '2026 Prob.']);
+  const COLOR = { '2023': 'var(--series-3)', '2024': 'var(--series-4)', '2025': 'var(--series-5)', '2026 Conf.': 'var(--series-1)', '2026 Prob.': 'var(--series-2)' };
+  const DASH = { '2023': '2 4', '2024': '6 4', '2025': '1 3', '2026 Conf.': '', '2026 Prob.': '' };
+  const ETQ = { '2026 Conf.': '2026 confirmados', '2026 Prob.': '2026 probables' };
+
+  // ---------- Selector de zona ----------
+  function llenarSelector() {
+    const sel = $('zona'); const actual = zona;
+    const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    const orden = (o) => Object.entries(o).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es'));
+    sel.innerHTML = opt('nacional', 'Todo el Perú') +
+      `<optgroup label="Departamentos">${orden(datos.departamentos).map(([k, v]) => opt('d:' + k, titulo(v.nombre))).join('')}</optgroup>` +
+      `<optgroup label="Lima Metropolitana por DIRIS">${orden(datos.diris).map(([k, v]) => opt('r:' + k, v.nombre)).join('')}</optgroup>`;
+    sel.value = actual;
+  }
+  const titulo = (s) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, (m) => m.toLowerCase());
+  const zonaDatos = () => zona === 'nacional' ? datos.nacional :
+    zona.startsWith('d:') ? datos.departamentos[zona.slice(2)] : datos.diris[zona.slice(2)];
+
+  // ---------- KPIs ----------
+  function pintarKpis() {
+    const r = zonaDatos().resumen || {};
+    const items = [
+      ['Casos totales', r.casos_totales, true],
+      ['Confirmados', r.casos_confirmados], ['Probables', r.casos_probables],
+      ['Fallecidos por dengue', r.fallecidos_por_dengue], ['Fallecidos en investigación', r.fallecidos_en_investigacion],
+    ];
+    $('kpis').innerHTML = items.map(([t, v, d]) => `<div class="kpi${d ? ' destacado' : ''}"><dt>${t}</dt><dd>${n(v)}</dd></div>`).join('');
+  }
+
+  // ---------- Gráfico de líneas (SVG) ----------
+  let sel = -1;
+  function pintarGrafico() {
+    const z = zonaDatos();
+    const t = z.tendencia_semanal || datos.nacional.tendencia_semanal;
+    $('tend-nota').textContent = (z.tendencia_semanal || zona === 'nacional' ? '' : 'Se muestra la curva nacional (no hay serie para esta zona). ') +
+      'Comparación de 2026 con los tres años anteriores. Las últimas semanas pueden subir cuando lleguen notificaciones tardías.';
+    const series = t.series.filter((s) => visibles.has(s.nombre));
+    const cats = t.categorias;
+    const el = $('grafico');
+    const W = Math.max(280, el.clientWidth || 960), H = Math.round(Math.min(380, Math.max(260, W * 0.55)));
+    const angosto = W < 520, m = { t: 16, r: 12, b: 40, l: angosto ? 46 : 58 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const max = Math.max(10, ...series.flatMap((s) => s.valores.filter((v) => v != null)));
+    const paso = niceStep(max / 5); const ymax = Math.ceil(max / paso) * paso;
+    const x = (i) => m.l + (i / (cats.length - 1)) * iw;
+    const y = (v) => m.t + ih - (v / ymax) * ih;
+
+    let g = '';
+    for (let v = 0; v <= ymax; v += paso) {
+      g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>` +
+        `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmt.format(v)}</text>`;
+    }
+    const cada = angosto ? 8 : 4;
+    cats.forEach((c, i) => { if (i % cada === 0 || i === cats.length - 1) g += `<text x="${x(i)}" y="${H - m.b + 18}" text-anchor="middle">${c}</text>`; });
+    g += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">Semana epidemiológica</text>`;
+
+    // líneas: los años pasados primero, 2026 encima
+    const orden = [...series].sort((a, b) => (a.nombre.startsWith('2026') ? 1 : 0) - (b.nombre.startsWith('2026') ? 1 : 0));
+    for (const s of orden) {
+      let d = '', abierto = false;
+      s.valores.forEach((v, i) => { if (v == null) { abierto = false; return; } d += (abierto ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); abierto = true; });
+      const w = s.nombre.startsWith('2026') ? 2.5 : 2;
+      g += `<path d="${d}" fill="none" stroke="var(--surface-1)" stroke-width="${w + 3}" stroke-linejoin="round"/>` +
+           `<path d="${d}" fill="none" stroke="${COLOR[s.nombre]}" stroke-width="${w}" stroke-dasharray="${DASH[s.nombre]}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    g += `<g id="cruz" style="display:none"><line id="cruz-l" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)" stroke-width="1"/><g id="cruz-p"></g></g>`;
+    g += `<rect id="zona-hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg><div class="tip" id="tip"></div>`;
+    el.setAttribute('aria-label', resumenGrafico(t, z));
+
+    const svg = el.querySelector('svg');
+    const mostrar = (i) => {
+      sel = i; const cx = x(i);
+      $('cruz').style.display = '';
+      $('cruz-l').setAttribute('x1', cx); $('cruz-l').setAttribute('x2', cx);
+      $('cruz-p').innerHTML = series.filter((s) => s.valores[i] != null).map((s) =>
+        `<circle cx="${cx}" cy="${y(s.valores[i])}" r="5" fill="${COLOR[s.nombre]}" stroke="var(--surface-1)" stroke-width="2"/>`).join('');
+      const tip = $('tip');
+      tip.innerHTML = `<b>Semana ${cats[i]}</b>` + series.map((s) =>
+        `<div class="fila"><span><i class="punto" style="background:${COLOR[s.nombre]}"></i>${ETQ[s.nombre] || s.nombre}</span><span>${n(s.valores[i])}</span></div>`).join('');
+      tip.style.display = 'block';
+      const r = svg.getBoundingClientRect(), k = r.width / W;
+      let left = cx * k + 14; if (left + tip.offsetWidth > r.width) left = cx * k - tip.offsetWidth - 14;
+      tip.style.left = left + 'px'; tip.style.top = (m.t * k + 4) + 'px';
+      $('anuncio-tip') && ($('anuncio-tip').textContent = tip.innerText.replace(/\n/g, ', '));
+    };
+    const ocultar = () => { $('cruz').style.display = 'none'; $('tip').style.display = 'none'; };
+    svg.addEventListener('pointermove', (e) => {
+      const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width);
+      const i = Math.round(((px - m.l) / iw) * (cats.length - 1));
+      if (i >= 0 && i < cats.length) mostrar(i);
+    });
+    svg.addEventListener('pointerleave', ocultar);
+    el.onkeydown = (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Escape') return ocultar();
+      const ult = ultimaSemana(t);
+      if (sel < 0) sel = ult;
+      else if (e.key === 'ArrowLeft') sel = Math.max(0, sel - 1);
+      else if (e.key === 'ArrowRight') sel = Math.min(cats.length - 1, sel + 1);
+      else if (e.key === 'Home') sel = 0; else sel = ult;
+      mostrar(sel);
+    };
+    el.onblur = ocultar;
+
+    // tabla alternativa
+    const cols = t.series;
+    $('tabla-tend').innerHTML = `<table><caption>Casos de dengue por semana epidemiológica${zona === 'nacional' || !z.tendencia_semanal ? ', Perú' : ', ' + esc(z.nombre)}</caption>
+      <thead><tr><th scope="col">Semana</th>${cols.map((s) => `<th scope="col">${ETQ[s.nombre] || s.nombre}</th>`).join('')}</tr></thead>
+      <tbody>${cats.map((c, i) => `<tr><th scope="row">${c}</th>${cols.map((s) => `<td>${n(s.valores[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  const niceStep = (r) => { const p = Math.pow(10, Math.floor(Math.log10(r))); const f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  const ultimaSemana = (t) => { const s = t.series.find((s) => s.nombre === '2026 Conf.') || t.series[0]; let u = 0; s.valores.forEach((v, i) => { if (v != null) u = i; }); return u; };
+  function resumenGrafico(t, z) {
+    const conf = t.series.find((s) => s.nombre === '2026 Conf.'), prob = t.series.find((s) => s.nombre === '2026 Prob.');
+    if (!conf) return 'Gráfico de casos de dengue por semana.';
+    let pico = 0, ps = 0;
+    conf.valores.forEach((v, i) => { const tot = (v || 0) + ((prob && prob.valores[i]) || 0); if (tot > pico) { pico = tot; ps = i; } });
+    return `Gráfico de líneas de casos de dengue por semana epidemiológica${z.tendencia_semanal ? ' en ' + z.nombre : ' en el Perú'}, de 2023 a 2026. ` +
+      `En 2026 el mayor número de casos se registró en la semana ${t.categorias[ps]}, con ${fmt.format(pico)} casos entre confirmados y probables. Los datos completos están en la tabla que sigue al gráfico.`;
+  }
+
+  function pintarLeyenda() {
+    const t = datos.nacional.tendencia_semanal;
+    $('leyenda').innerHTML = '<legend>Series mostradas</legend>' + t.series.map((s) =>
+      `<label><input type="checkbox" value="${esc(s.nombre)}" ${visibles.has(s.nombre) ? 'checked' : ''}>
+       <span class="muestra-linea" style="border-color:${COLOR[s.nombre]};border-top-style:${DASH[s.nombre] ? 'dashed' : 'solid'}" aria-hidden="true"></span>${ETQ[s.nombre] || s.nombre}</label>`).join('');
+    $('leyenda').onchange = (e) => { e.target.checked ? visibles.add(e.target.value) : visibles.delete(e.target.value); pintarGrafico(); };
+  }
+
+  // ---------- Tabla por departamento (ordenable) ----------
+  let orden = { col: 'Total de casos', dir: 'descending' };
+  function pintarDep() {
+    const filas = datos.nacional.por_departamento || [];
+    const total = filas.find((f) => /^total$/i.test(f.Departamento));
+    const resto = filas.filter((f) => f !== total).slice().sort((a, b) => {
+      const va = a[orden.col], vb = b[orden.col];
+      const c = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'es');
+      return orden.dir === 'ascending' ? c : -c;
+    });
+    const max = Math.max(...resto.map((f) => f['Total de casos'] || 0));
+    const cols = [['Departamento', 'Departamento / DIRIS'], ['Total de casos', 'Casos'], ['Incidencia x 100 mil', 'Incidencia por 100 000 hab.'], ['Total de fallecidos', 'Fallecidos'], ['Letalidad (%)', 'Letalidad (%)']];
+    const th = ([k, t]) => `<th scope="col" ${orden.col === k ? `aria-sort="${orden.dir}"` : ''}><button type="button" data-col="${esc(k)}">${t}</button></th>`;
+    const nombre = (s) => titulo(String(s).replace(/\*+/g, '')).replace(/^Diris/, 'DIRIS');
+    $('tabla-dep').innerHTML = `<table><caption>Casos y fallecidos por dengue según departamento, 2026</caption>
+      <thead><tr>${cols.map(th).join('')}</tr></thead>
+      <tbody>${resto.map((f) => `<tr><th scope="row" style="font-weight:400">${esc(nombre(f.Departamento))}</th>
+        <td class="celda-barra"><span class="barra" style="width:${Math.max(2, (f['Total de casos'] / max) * 110)}px" aria-hidden="true"></span>${n(f['Total de casos'])}</td>
+        <td>${fmtDec.format(f['Incidencia x 100 mil'])}</td><td>${n(f['Total de fallecidos'])}</td><td>${fmtDec.format(f['Letalidad (%)'])}</td></tr>`).join('')}
+      ${total ? `<tr class="total"><th scope="row">Total</th><td class="celda-barra">${n(total['Total de casos'])}</td><td>${fmtDec.format(total['Incidencia x 100 mil'])}</td><td>${n(total['Total de fallecidos'])}</td><td>${fmtDec.format(total['Letalidad (%)'])}</td></tr>` : ''}
+      </tbody></table>`;
+    $('tabla-dep').querySelectorAll('th button').forEach((b) => b.onclick = () => {
+      const c = b.dataset.col;
+      orden = { col: c, dir: orden.col === c && orden.dir === 'descending' ? 'ascending' : (c === 'Departamento' ? 'ascending' : 'descending') };
+      pintarDep();
+      $('tabla-dep').querySelector(`button[data-col="${CSS.escape(c)}"]`).focus();
+    });
+  }
+
+  function pintarPequenas() {
+    const tabla = (filas, clave, cap) => {
+      const tot = filas.reduce((a, f) => a + (f['Casos total'] || 0), 0);
+      return `<table><caption class="sr-only">${cap}</caption><thead><tr><th scope="col">${clave}</th><th scope="col">Casos</th><th scope="col">%</th><th scope="col">Fallecidos</th></tr></thead>
+      <tbody>${filas.map((f) => `<tr><th scope="row" style="font-weight:400">${esc(f[clave])}</th><td>${n(f['Casos total'])}</td><td>${fmtDec.format((f['Casos total'] / tot) * 100)}</td><td>${n(f['Fallecidos total'])}</td></tr>`).join('')}</tbody></table>`;
+    };
+    $('tabla-edad').innerHTML = '<div class="tabla-scroll" style="max-height:none">' + tabla(datos.nacional.por_etapa_de_vida || [], 'Etapa de vida', 'Casos y fallecidos por etapa de vida, Perú 2026') + '</div>';
+    $('tabla-sexo').innerHTML = '<div class="tabla-scroll" style="max-height:none">' + tabla(datos.nacional.por_sexo || [], 'Sexo', 'Casos y fallecidos por sexo, Perú 2026') + '</div>';
+  }
+
+  // ---------- Buscador de distritos ----------
+  const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const resaltar = (texto, q) => {
+    const t = titulo(texto); if (!q) return esc(t);
+    const i = norm(t).indexOf(q); if (i < 0) return esc(t);
+    return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
+  };
+  function pintarBuscador() {
+    const lista = datos.distritos || [];
+    const caja = $('tabla-buscar'), info = $('buscar-info');
+    if (!lista.length) { caja.innerHTML = ''; info.textContent = 'El buscador se activa con los datos en vivo.'; $('buscar').disabled = true; return; }
+    $('buscar').disabled = false;
+    const q = norm($('buscar').value.trim());
+    let filas = q ? lista.filter((f) => norm(f[0] + ' ' + f[1] + ' ' + f[2]).includes(q)) : lista;
+    filas = filas.slice().sort((a, b) => b[3] - a[3]);
+    const total = filas.length, MAX = 50;
+    if (!q) { filas = filas.slice(0, 10); info.textContent = `Distritos con más casos (hay ${fmt.format(lista.length)} distritos con casos reportados).`; }
+    else if (!total) info.textContent = `No hay casos reportados en lugares que coincidan con "${$('buscar').value.trim()}".`;
+    else { info.textContent = total === 1 ? '1 distrito encontrado.' : `${fmt.format(total)} distritos encontrados` + (total > MAX ? `; se muestran los ${MAX} con más casos.` : '.'); filas = filas.slice(0, MAX); }
+    caja.innerHTML = filas.length ? `<table><caption class="sr-only">Casos de dengue por distrito</caption>
+      <thead><tr><th scope="col">Distrito</th><th scope="col">Casos</th><th scope="col">Incidencia<span class="sr-only"> por 100 000 habitantes</span><br><small>x 100 000 hab.</small></th><th scope="col">Fallecidos</th></tr></thead>
+      <tbody>${filas.map((f) => `<tr><th scope="row" class="dist">${resaltar(f[2], q)}${f[6] ? '<span class="etq-inv">(en investigación)</span>' : ''}<span class="ubic">${resaltar(f[1], q)}, ${resaltar(f[0], q)}</span></th><td>${n(f[3])}</td><td>${fmtDec.format(f[4])}</td><td>${n(f[5])}</td></tr>`).join('')}</tbody></table>` : '';
+  }
+  let tBus; $('buscar').addEventListener('input', () => { clearTimeout(tBus); tBus = setTimeout(pintarBuscador, 200); });
+
+  // ---------- Mapa por departamento ----------
+  const GEO = JSON.parse($('geo-peru').textContent);
+  const COLORES = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'];
+  const SIN = '#e6e9ef';
+  const CORTES = { inc: [50, 250, 750, 1500], casos: [500, 2000, 5000, 15000] };
+  let modoMapa = 'inc', depActivo = null;
+  const sinTilde = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\*/g, '').trim().toUpperCase();
+  function datosMapa() {
+    const filas = (datos.nacional.por_departamento || []).filter((f) => !/^TOTAL$/i.test(f.Departamento));
+    const acc = {};
+    for (const f of filas) {
+      let k = sinTilde(f.Departamento);
+      if (k.startsWith('DIRIS') || k === 'LIMA REGION' || k === 'LIMA METROPOLITANA') k = 'LIMA';
+      const c = f['Total de casos'] || 0, inc = f['Incidencia x 100 mil'] || 0;
+      const a = acc[k] || (acc[k] = { casos: 0, pob: 0, fall: 0 });
+      a.casos += c; a.fall += f['Total de fallecidos'] || 0;
+      if (inc > 0) a.pob += (c / inc) * 1e5;
+    }
+    const out = {};
+    for (const nombre of Object.keys(GEO.dep)) {
+      const a = acc[nombre] || { casos: 0, pob: 0, fall: 0 };
+      out[nombre] = { casos: a.casos, fall: a.fall, inc: a.pob ? (a.casos / a.pob) * 1e5 : 0 };
+    }
+    return out;
+  }
+  const claseDe = (v) => { if (!v) return -1; const c = CORTES[modoMapa]; let i = 0; while (i < c.length && v >= c[i]) i++; return i; };
+  const colorDe = (v) => { const i = claseDe(v); return i < 0 ? SIN : COLORES[i]; };
+  const idZona = (nombre) => {
+    if (nombre === 'LIMA') return datos.departamentos['lima-metropolitana'] ? 'd:lima-metropolitana' : null;
+    const k = Object.keys(datos.departamentos).find((id) => sinTilde(datos.departamentos[id].nombre) === nombre);
+    return k ? 'd:' + k : null;
+  };
+  function pintarMapa() {
+    const md = datosMapa(), fig = $('mapa');
+    const etq = (n) => titulo(n);
+    const desc = (n) => { const d = md[n]; return `${etq(n)}: ${n_(d.casos)} casos, incidencia ${fmtDec.format(d.inc)} por 100 000 habitantes, ${n_(d.fall)} fallecidos`; };
+    fig.innerHTML = `<svg viewBox="0 0 ${GEO.w} ${GEO.h}" role="group" aria-label="Mapa del Perú por departamentos, coloreado según ${modoMapa === 'inc' ? 'incidencia' : 'número de casos'}">` +
+      Object.keys(GEO.dep).map((n) => `<path d="${GEO.dep[n]}" fill="${colorDe(md[n][modoMapa])}" fill-rule="evenodd" data-dep="${esc(n)}" tabindex="0" role="button" aria-label="${esc(desc(n))}"></path>`).join('') +
+      `</svg><div class="mapa-tip" id="mapa-tip"></div>`;
+    // leyenda
+    const c = CORTES[modoMapa], f = modoMapa === 'inc' ? fmtDec : fmt;
+    const rangos = [`Menos de ${f.format(c[0])}`, `${f.format(c[0])} a ${f.format(c[1])}`, `${f.format(c[1])} a ${f.format(c[2])}`, `${f.format(c[2])} a ${f.format(c[3])}`, `${f.format(c[3])} o más`];
+    $('mapa-leyenda').innerHTML = `<b style="font-size:.88rem">${modoMapa === 'inc' ? 'Casos por 100 000 hab.' : 'Número de casos'}</b>` +
+      `<div class="fila-ley"><span class="caja" style="background:${SIN}"></span>Sin casos reportados</div>` +
+      rangos.map((r, i) => `<div class="fila-ley"><span class="caja" style="background:${COLORES[i]}"></span>${r}</div>`).join('');
+    // detalle
+    const detalle = (n) => {
+      if (!n) { $('mapa-detalle').innerHTML = '<span class="ayuda">Seleccione un departamento en el mapa.</span>'; return; }
+      const d = md[n];
+      $('mapa-detalle').innerHTML = `<b>${esc(etq(n))}</b><div class="fila"><span>Casos</span><span>${n_(d.casos)}</span></div><div class="fila"><span>Incidencia x 100 000 hab.</span><span>${fmtDec.format(d.inc)}</span></div><div class="fila"><span>Fallecidos</span><span>${n_(d.fall)}</span></div>` +
+        (idZona(n) ? `<button type="button" class="btn-ver" data-dep="${esc(n)}">Ver cifras y curva de ${esc(etq(n))}</button>` : '');
+      const btn = $('mapa-detalle').querySelector('.btn-ver'); if (btn) btn.onclick = () => ir(btn.dataset.dep);
+    };
+    detalle(depActivo);
+    const svg = fig.querySelector('svg'), tip = $('mapa-tip');
+    const activar = (p, x, y) => {
+      fig.querySelectorAll('path.activo').forEach((e) => e.classList.remove('activo'));
+      p.classList.add('activo'); svg.appendChild(p); fig.classList.add('hay-activo');
+      depActivo = p.dataset.dep; detalle(depActivo);
+      const d = md[depActivo];
+      tip.textContent = `${etq(depActivo)}: ${n_(d.casos)} casos`;
+      tip.style.display = 'block';
+      const r = fig.getBoundingClientRect();
+      let left = x - r.left + 12; if (left + tip.offsetWidth > r.width) left = x - r.left - tip.offsetWidth - 12;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, y - r.top - 34) + 'px';
+    };
+    let fijo = null;
+    const soltar = () => { fig.querySelectorAll('path.activo').forEach((e) => e.classList.remove('activo')); fig.classList.remove('hay-activo'); tip.style.display = 'none'; depActivo = fijo; detalle(fijo); if (fijo) { const p = fig.querySelector(`path[data-dep="${CSS.escape(fijo)}"]`); if (p) { p.classList.add('activo'); fig.classList.add('hay-activo'); } } };
+    const ir = (dep) => {
+      const z = idZona(dep); if (!z) return;
+      zona = z; $('zona').value = z; pintarKpis(); pintarGrafico();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelector('.cifras').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      $('zona').focus({ preventScroll: true });
+    };
+    svg.addEventListener('pointermove', (e) => { const p = e.target.closest('path'); if (p) activar(p, e.clientX, e.clientY); });
+    svg.addEventListener('pointerleave', soltar);
+    const fijar = (p) => { fijo = p.dataset.dep; const b = p.getBoundingClientRect(); activar(p, b.left + b.width / 2, b.top + b.height / 2); };
+    svg.addEventListener('click', (e) => { const p = e.target.closest('path'); if (p) fijar(p); });
+    svg.addEventListener('focusin', (e) => { const p = e.target.closest('path'); if (!p) return; const b = p.getBoundingClientRect(); activar(p, b.left + b.width / 2, b.top + b.height / 2); });
+    svg.addEventListener('focusout', soltar);
+    svg.addEventListener('keydown', (e) => { const p = e.target.closest('path'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fijar(p); const b = $('mapa-detalle').querySelector('.btn-ver'); if (b) b.focus(); } });
+    // tabla alternativa
+    const orden = Object.keys(md).sort((a, b) => md[b].inc - md[a].inc);
+    $('tabla-mapa').innerHTML = `<table><caption>Casos, incidencia y fallecidos por departamento (Lima incluye Lima Metropolitana y Lima Región)</caption>
+      <thead><tr><th scope="col">Departamento</th><th scope="col">Casos</th><th scope="col">Incidencia x 100 000 hab.</th><th scope="col">Fallecidos</th></tr></thead>
+      <tbody>${orden.map((k) => `<tr><th scope="row" style="font-weight:400">${esc(etq(k))}</th><td>${n_(md[k].casos)}</td><td>${fmtDec.format(md[k].inc)}</td><td>${n_(md[k].fall)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const n_ = (v) => n(v);
+  document.querySelectorAll('input[name="modo-mapa"]').forEach((r) => r.addEventListener('change', (e) => { modoMapa = e.target.value; pintarMapa(); }));
+
+  function pintarTodo() {
+    $('corte').textContent = datos.corte ? `${datos.corte.fecha}, ${datos.corte.hora} h` : '—';
+    llenarSelector(); pintarKpis(); pintarBuscador(); pintarMapa(); pintarLeyenda(); pintarGrafico(); pintarDep(); pintarPequenas();
+  }
+
+  // ---------- Carga y actualización cada 10 minutos ----------
+  async function cargar(inicial) {
+    const estado = $('estado');
+    try {
+      if (!API) throw new Error('sin-api');
+      const r = await fetch(API + (API.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const nuevo = await r.json();
+      const f = JSON.stringify([nuevo.corte, nuevo.nacional && nuevo.nacional.resumen]);
+      const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      estado.dataset.estado = 'ok';
+      if (f !== firma) {
+        const antes = datos && datos.nacional.resumen.casos_totales;
+        datos = nuevo; firma = f; pintarTodo();
+        if (!inicial) $('anuncio').textContent = `Cifras actualizadas al ${nuevo.corte.fecha}: ${fmt.format(nuevo.nacional.resumen.casos_totales)} casos en total` + (antes ? `, ${fmt.format(nuevo.nacional.resumen.casos_totales - antes)} más que en la versión anterior.` : '.');
+      }
+      estado.textContent = `Datos comprobados a las ${hora}`;
+    } catch (e) {
+      if (!datos) {
+        datos = JSON.parse($('datos-muestra').textContent); pintarTodo();
+        if (e.message === 'sin-api' || !API_EXPLICITA) { $('aviso-demo').hidden = false; e.message = 'sin-api'; }
+      }
+      estado.dataset.estado = e.message === 'sin-api' ? 'ok' : 'error';
+      estado.textContent = e.message === 'sin-api' ? 'Datos de muestra' : 'No se pudo comprobar; se muestran los últimos datos';
+    }
+  }
+  let anchoPrevio = 0; const ro = new ResizeObserver(() => { const w = $('grafico').clientWidth; if (datos && Math.abs(w - anchoPrevio) > 4) { anchoPrevio = w; pintarGrafico(); } }); ro.observe($('grafico'));
+  $('zona').addEventListener('change', (e) => { zona = e.target.value; pintarKpis(); pintarGrafico(); });
+  cargar(true);
+  setInterval(() => { if (!document.hidden) cargar(false); }, INTERVALO);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(false); });
+})();
+</script>
+</body>
+</html>
